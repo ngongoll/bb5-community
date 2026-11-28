@@ -30,139 +30,173 @@ class ProfileScreen extends ConsumerWidget {
     final currentUser = FirebaseAuth.instance.currentUser;
     final profileAsync = ref.watch(userProfileStreamProvider);
 
-    return SafeArea(
-      child: profileAsync.when(
-        data: (profile) {
-          if (profile == null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(l10n.profileEmptyState),
-              ),
-            );
-          }
-
-          return ListView(
+    // Show loading state while checking auth
+    if (currentUser == null) {
+      return SafeArea(
+        child: Center(
+          child: Padding(
             padding: const EdgeInsets.all(24),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+            child: Text(l10n.notAuthenticatedError),
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: profileAsync.when(
+              data: (profile) {
+                if (profile == null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Text(
-                              profile.displayName,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                          ),
-                          IconButton(
+                          Text(l10n.profileEmptyState),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
                             onPressed: () => context.push('/profile/edit'),
                             icon: const Icon(Icons.edit_rounded),
-                            tooltip: l10n.editProfileTitle,
+                            label: Text(l10n.editProfileTitle),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(profile.email),
-                      const SizedBox(height: 16),
-                      _InfoRow(
-                        label: l10n.countryCodeLabel,
-                        value: profile.countryCode ?? '—',
-                      ),
-                      _InfoRow(
-                        label: l10n.cityLabel,
-                        value: profile.city ?? '—',
-                      ),
-                      _InfoRow(
-                        label: l10n.languageLabel,
-                        value: profile.preferredLanguage.toUpperCase(),
-                      ),
-                      _InfoRow(
-                        label: l10n.experienceLabel,
-                        value: profile.experienceLevel,
-                      ),
-                      _InfoRow(label: l10n.bioLabel, value: profile.bio ?? '—'),
-                      const SizedBox(height: 12),
-                      if (currentUser != null)
-                        Text(
-                          'UID: ${currentUser.uid}',
-                          style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                }
+
+                return ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    profile.displayName,
+                                    style: Theme.of(context).textTheme.headlineSmall,
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () => context.push('/profile/edit'),
+                                  icon: const Icon(Icons.edit_rounded),
+                                  tooltip: l10n.editProfileTitle,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(profile.email),
+                            const SizedBox(height: 16),
+                            _InfoRow(
+                              label: l10n.countryCodeLabel,
+                              value: profile.countryCode ?? '—',
+                            ),
+                            _InfoRow(
+                              label: l10n.cityLabel,
+                              value: profile.city ?? '—',
+                            ),
+                            _InfoRow(
+                              label: l10n.languageLabel,
+                              value: profile.preferredLanguage.toUpperCase(),
+                            ),
+                            _InfoRow(
+                              label: l10n.experienceLabel,
+                              value: profile.experienceLevel,
+                            ),
+                            _InfoRow(label: l10n.bioLabel, value: profile.bio ?? '—'),
+                            const SizedBox(height: 12),
+                            Text(
+                              'UID: ${currentUser.uid}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.appLanguageLabel,
-                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.appLanguageDescription,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<Locale>(
-                        initialValue: localeController.locale,
-                        decoration: InputDecoration(
-                          border: const OutlineInputBorder(),
-                          labelText: l10n.appLanguageLabel,
-                        ),
-                        items: AppLocalizations.supportedLocales
-                            .map(
-                              (locale) => DropdownMenuItem<Locale>(
-                                value: locale,
-                                child: Text(locale.languageCode.toUpperCase()),
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.appLanguageLabel,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.appLanguageDescription,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<Locale>(
+                              initialValue: localeController.locale,
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(),
+                                labelText: l10n.appLanguageLabel,
                               ),
-                            )
-                            .toList(),
-                        onChanged: (locale) async {
-                          if (locale != null) {
-                            await ref
-                                .read(appLocaleProvider.notifier)
-                                .setLocale(locale);
-                          }
-                        },
+                              items: AppLocalizations.supportedLocales
+                                  .map(
+                                    (locale) => DropdownMenuItem<Locale>(
+                                      value: locale,
+                                      child: Text(locale.languageCode.toUpperCase()),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (locale) async {
+                                if (locale != null) {
+                                  await ref
+                                      .read(appLocaleProvider.notifier)
+                                      .setLocale(locale);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
+                  ],
+                );
+              },
+              error: (error, stackTrace) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text('${l10n.profileLoadError}: $error'),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () async {
-                  final repository = ref.read(authRepositoryProvider);
-                  await repository.signOut();
-                  if (context.mounted) {
-                    context.go('/login');
-                  }
-                },
-                icon: const Icon(Icons.logout_rounded),
-                label: Text(l10n.logoutAction),
-              ),
-            ],
-          );
-        },
-        error: (error, stackTrace) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text('${l10n.profileLoadError}: $error'),
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
+          ),
+          // Logout button always visible when authenticated
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: FilledButton.icon(
+              onPressed: () async {
+                final repository = ref.read(authRepositoryProvider);
+                await repository.signOut();
+                if (context.mounted) {
+                  context.go('/login');
+                }
+              },
+              icon: const Icon(Icons.logout_rounded),
+              label: Text(l10n.logoutAction),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

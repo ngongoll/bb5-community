@@ -107,8 +107,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     try {
-      final repository = ref.read(authRepositoryProvider);
-      await repository.signInWithGoogle();
+      final authRepository = ref.read(authRepositoryProvider);
+      final profileRepository = ref.read(userProfileRepositoryProvider);
+      final user = await authRepository.signInWithGoogle();
+
+      // Create profile if it doesn't exist
+      if (user != null) {
+        final existingProfile = await profileRepository.fetchProfile(user.uid);
+        if (existingProfile == null) {
+          await authRepository.createProfileFromAuth(
+            user,
+            Localizations.localeOf(context).languageCode,
+          );
+        }
+      }
+
       if (!mounted) return;
 
       final redirectTarget = GoRouterState.of(

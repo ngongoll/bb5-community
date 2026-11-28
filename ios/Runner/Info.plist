@@ -66,7 +66,18 @@
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
-		<key>UIStatusBarHidden</key>
-		<false/>
-	</dict>
+<key>UIStatusBarHidden</key>
+ 		<false/>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.298426156577-e37dtbkb839g5ct52gd70s153uli6ohf</string>
+				</array>
+			</dict>
+		</array>
+ 	</dict>
 </plist>
