@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/profile');
 
-    await tester.tap(find.text('DIAMOND'));
+    await tester.tap(find.text('COMMUNITY'));
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/');
   });
