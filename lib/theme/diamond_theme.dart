@@ -224,11 +224,11 @@ class DiamondTheme {
         iconTheme: const IconThemeData(color: DiamondColors.yellow),
       ),
 
-      // Gelbe Hauptbuttons mit dunkler Schrift
+      // Gelbe Hauptbuttons mit dunkler Schrift (hell) / weißer Schrift (dunkel)
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: DiamondColors.yellow,
-          foregroundColor: DiamondColors.dark,
+          foregroundColor: isLight ? DiamondColors.dark : DiamondColors.white,
           textStyle: textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
@@ -238,7 +238,7 @@ class DiamondTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: DiamondColors.yellow,
-          foregroundColor: DiamondColors.dark,
+          foregroundColor: isLight ? DiamondColors.dark : DiamondColors.white,
           textStyle: textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),

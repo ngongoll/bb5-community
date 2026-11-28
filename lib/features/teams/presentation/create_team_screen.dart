@@ -1,9 +1,11 @@
+import 'package:dropdown_search/dropdown_search.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/country_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/team_repository.dart';
 import '../domain/team.dart';
@@ -294,24 +296,74 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('team_country_field'),
-                      controller: _countryController,
-                      textCapitalization: TextCapitalization.characters,
-                      maxLength: 2,
-                      decoration: InputDecoration(
-                        labelText: l10n.countryCodeLabel,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        final text = (value ?? '').trim();
-                        if (text.isEmpty) {
-                          return l10n.countryCodeValidationMessage;
+                    FutureBuilder<List<Country>>(
+                      future: CountryService().loadCountries(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const SizedBox(
+                            height: 56,
+                            child: Center(child: CircularProgressIndicator()),
+                          );
                         }
-                        if (text.length != 2) {
-                          return l10n.countryCodeValidationMessage;
+                        if (snapshot.hasError) {
+                          return Text('Error loading countries: ${snapshot.error}');
                         }
-                        return null;
+                        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                          return const Text('No countries found');
+                        }
+                        final countries = snapshot.data!;
+                        // Sort by localized name
+                        final locale = Localizations.localeOf(context).languageCode;
+                        countries.sort((a, b) => a.getLocalizedName(locale)
+                            .compareTo(b.getLocalizedName(locale)));
+
+                        return DropdownSearch<String>(
+                          key: const ValueKey('team_country_field'),
+                          items: countries.map((c) => c.alpha2).toList(),
+                          selectedItem: _countryController.text.trim().isNotEmpty
+                              ? _countryController.text.trim().toUpperCase()
+                              : null,
+                          itemAsString: (item) =>
+                              CountryService().getLocalizedName(item, locale),
+                          dropdownDecoratorProps: DropDownDecoratorProps(
+                            dropdownSearchDecoration: InputDecoration(
+                              labelText: l10n.countryCodeLabel,
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                          popupProps: PopupProps.menu(
+                            showSearchBox: true,
+                            searchFieldProps: TextFieldProps(
+                              decoration: InputDecoration(
+                                hintText: 'Search country...',
+                                border: const OutlineInputBorder(),
+                              ),
+                            ),
+                            itemBuilder: (context, item, isSelected) {
+                              final country = countries
+                                  .firstWhere((c) => c.alpha2 == item);
+                              return ListTile(
+                                title: Text(country.getLocalizedName(locale)),
+                                selected: isSelected,
+                              );
+                            },
+                          ),
+                          onChanged: (value) {
+                            if (value != null) {
+                              _countryController.text = value.toUpperCase();
+                            }
+                          },
+                          validator: (value) {
+                            final text = (value ?? '').trim();
+                            if (text.isEmpty) {
+                              return l10n.countryCodeValidationMessage;
+                            }
+                            if (text.length != 2) {
+                              return l10n.countryCodeValidationMessage;
+                            }
+                            return null;
+                          },
+                        );
                       },
                     ),
                     const SizedBox(height: 16),

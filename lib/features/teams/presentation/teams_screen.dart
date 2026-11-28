@@ -141,25 +141,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
     final theme = Theme.of(context);
 
     if (currentUser == null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.myTeamsSectionTitle, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Text(l10n.myTeamsSignedOutMessage),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => context.go('/login?redirect=/teams/create'),
-                icon: const Icon(Icons.login_rounded),
-                label: Text(l10n.loginAction),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     return StreamBuilder<List<Team>>(
@@ -212,6 +194,11 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
           );
         }
 
+        // Only show My Teams card if user has teams
+        if (teams.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -235,93 +222,83 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (teams.isEmpty)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.myTeamsEmptyState),
-                      const SizedBox(height: 16),
-                      _buildCreateTeamButton(currentProfile: currentProfile),
-                    ],
-                  )
-                else
-                  Column(
-                    children: [
-                      for (final team in teams)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: TeamCard(
-                            team: team,
-                            isSelected: _selectedTeamId == team.id,
-                            showOwnerBadge: true,
-                            onEdit: () {
-                              context.push('/teams/${team.id}/edit');
-                            },
-                            onDelete: () async {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    title: Text(l10n.teamDeleteDialogTitle),
-                                    content: Text(
-                                      l10n.teamDeleteDialogContent(team.name),
+                Column(
+                  children: [
+                    for (final team in teams)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: TeamCard(
+                          team: team,
+                          isSelected: _selectedTeamId == team.id,
+                          showOwnerBadge: true,
+                          onEdit: () {
+                            context.push('/teams/${team.id}/edit');
+                          },
+                          onDelete: () async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (context) {
+                                return AlertDialog(
+                                  title: Text(l10n.teamDeleteDialogTitle),
+                                  content: Text(
+                                    l10n.teamDeleteDialogContent(team.name),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(false),
+                                      child: Text(
+                                        l10n.teamDeleteCancelAction,
+                                      ),
                                     ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(false),
-                                        child: Text(
-                                          l10n.teamDeleteCancelAction,
-                                        ),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(true),
+                                      child: Text(
+                                        l10n.teamDeleteConfirmAction,
                                       ),
-                                      FilledButton(
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(true),
-                                        child: Text(
-                                          l10n.teamDeleteConfirmAction,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+
+                            if (confirmed != true) {
+                              return;
+                            }
+
+                            final user = FirebaseAuth.instance.currentUser;
+                            if (user == null) {
+                              return;
+                            }
+
+                            try {
+                              await ref
+                                  .read(teamRepositoryProvider)
+                                  .deleteTeam(
+                                    ownerUid: user.uid,
+                                    teamId: team.id,
                                   );
-                                },
-                              );
 
-                              if (confirmed != true) {
-                                return;
-                              }
-
-                              final user = FirebaseAuth.instance.currentUser;
-                              if (user == null) {
-                                return;
-                              }
-
-                              try {
-                                await ref
-                                    .read(teamRepositoryProvider)
-                                    .deleteTeam(
-                                      ownerUid: user.uid,
-                                      teamId: team.id,
-                                    );
-
-                                if (!mounted) return;
-                                setState(() {
-                                  _selectedTeamId = null;
-                                });
-                              } catch (_) {
-                                if (!mounted) return;
-                              }
-                            },
-                            onTap: () {
+                              if (!mounted) return;
                               setState(() {
-                                _selectedTeamId = _selectedTeamId == team.id
-                                    ? null
-                                    : team.id;
+                                _selectedTeamId = null;
                               });
-                            },
-                          ),
+                            } catch (_) {
+                              if (!mounted) return;
+                            }
+                          },
+                          onTap: () {
+                            setState(() {
+                              _selectedTeamId = _selectedTeamId == team.id
+                                  ? null
+                                  : team.id;
+                            });
+                          },
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
