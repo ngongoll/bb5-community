@@ -440,6 +440,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cityLabel => 'Stadt';
 
   @override
+  String get countryLabel => 'Land';
+
+  @override
+  String get locationLabel => 'Standort';
+
+  @override
+  String get locationSearchHint => 'Stadt oder Postleitzahl suchen';
+
+  @override
+  String get locationSearchAction => 'Standort wählen';
+
+  @override
   String get languageLabel => 'Sprache';
 
   @override

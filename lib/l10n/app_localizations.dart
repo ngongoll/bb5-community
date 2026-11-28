@@ -884,6 +884,30 @@ abstract class AppLocalizations {
   /// **'City'**
   String get cityLabel;
 
+  /// No description provided for @countryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get countryLabel;
+
+  /// No description provided for @locationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get locationLabel;
+
+  /// No description provided for @locationSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for city or postal code'**
+  String get locationSearchHint;
+
+  /// No description provided for @locationSearchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select location'**
+  String get locationSearchAction;
+
   /// No description provided for @languageLabel.
   ///
   /// In en, this message translates to:

@@ -30,13 +30,10 @@ class AppShell extends StatelessWidget {
         icon: Icons.event_available_rounded,
         route: '/activities',
       ),
-      _AppNavItem(
-        label: l10n.profileTitle,
-        icon: Icons.person_rounded,
-        route: '/profile',
-      ),
     ];
 
+    // Clamp currentIndex to valid range
+    final currentIndex = navigationShell.currentIndex.clamp(0, destinations.length - 1);
     final body = navigationShell;
 
     final appBar = AppBar(
@@ -73,7 +70,7 @@ class AppShell extends StatelessWidget {
           child: Row(
             children: [
               NavigationRail(
-                selectedIndex: navigationShell.currentIndex,
+                selectedIndex: currentIndex,
                 onDestinationSelected: (index) =>
                     navigationShell.goBranch(index),
                 labelType: NavigationRailLabelType.all,
@@ -99,7 +96,7 @@ class AppShell extends StatelessWidget {
       appBar: appBar,
       body: body,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
+        selectedIndex: currentIndex,
         onDestinationSelected: (index) => navigationShell.goBranch(index),
         destinations: destinations
             .map(

@@ -434,6 +434,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cityLabel => 'City';
 
   @override
+  String get countryLabel => 'Country';
+
+  @override
+  String get locationLabel => 'Location';
+
+  @override
+  String get locationSearchHint => 'Search for city or postal code';
+
+  @override
+  String get locationSearchAction => 'Select location';
+
+  @override
   String get languageLabel => 'Language';
 
   @override

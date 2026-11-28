@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/country_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../app/app_locale_provider.dart';
 import '../data/auth_providers.dart';
@@ -152,7 +153,8 @@ class ProfileScreen extends ConsumerWidget {
                             const SizedBox(height: 16),
                             _InfoRow(
                               label: l10n.countryCodeLabel,
-                              value: profile.countryCode ?? '—',
+                              value: CountryService().getLocalizedName(
+                                  profile.countryCode ?? '', 'en'),
                             ),
                             _InfoRow(
                               label: l10n.cityLabel,

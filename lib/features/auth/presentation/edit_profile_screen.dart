@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/country_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/auth_providers.dart';
 import '../domain/user_profile.dart';
+import 'location_search_field.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -31,6 +33,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _isUploadingAvatar = false;
   String? _errorMessage;
   String? _avatarPhotoUrl;
+  String? _selectedCity;
+  String? _selectedCountryCode;
+  String? _selectedPostalCode;
+  double? _selectedLatitude;
+  double? _selectedLongitude;
   XFile? _selectedImage;
   Uint8List? _selectedImageBytes;
 
@@ -520,21 +527,84 @@ Future<void> _uploadAvatar() async {
                       },
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _countryCodeController,
-                      initialValue: null,
-                      textCapitalization: TextCapitalization.characters,
-                      maxLength: 2,
-                      decoration: InputDecoration(
-                        labelText: l10n.countryCodeLabel,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        final text = (value ?? '').trim();
-                        if (text.isNotEmpty && text.length != 2) {
-                          return l10n.countryCodeValidationMessage;
+                    LocationSearchField(
+                      initialCity: _selectedCity,
+                      initialCountryCode: _selectedCountryCode,
+                      initialPostalCode: _selectedPostalCode,
+                      onLocationSelected: ({
+                        required String city,
+                        required String countryCode,
+                        String? postalCode,
+                        required double latitude,
+                        required double longitude,
+                      }) {
+                        setState(() {
+                          _selectedCity = city;
+                          _selectedCountryCode = countryCode;
+                          _selectedPostalCode = postalCode;
+                          _selectedLatitude = latitude;
+                          _selectedLongitude = longitude;
+                        });
+                        if (countryCode.isNotEmpty) {
+                          _countryCodeController.text =
+                              CountryService().getLocalizedName(
+                            countryCode,
+                            Localizations.localeOf(context).languageCode,
+                          );
                         }
-                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    FutureBuilder<List<Country>>(
+                      future: CountryService().loadCountries(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const SizedBox(
+                            height: 56,
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          debugPrint('Country loading error: ${snapshot.error}');
+                          return Text('Error loading countries: ${snapshot.error}');
+                        }
+                        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                          return const Text('No countries found');
+                        }
+                        final countries = snapshot.data!;
+                        // Sort by localized name
+                        final locale = Localizations.localeOf(context).languageCode;
+                        countries.sort((a, b) => a.getLocalizedName(locale)
+                            .compareTo(b.getLocalizedName(locale)));
+
+                        return DropdownButtonFormField<String>(
+                          value: _selectedCountryCode?.isNotEmpty == true
+                              ? _selectedCountryCode
+                              : null,
+                          decoration: InputDecoration(
+                            labelText: l10n.countryCodeLabel,
+                            border: const OutlineInputBorder(),
+                          ),
+                          isExpanded: true,
+                          items: countries.map((country) {
+                            return DropdownMenuItem<String>(
+                              value: country.alpha2,
+                              child: Text(country.getLocalizedName(locale)),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _selectedCountryCode = value;
+                                _countryCodeController.text =
+                                    CountryService().getLocalizedName(
+                                  value,
+                                  locale,
+                                );
+                              });
+                            }
+                          },
+                        );
                       },
                     ),
                     const SizedBox(height: 16),
