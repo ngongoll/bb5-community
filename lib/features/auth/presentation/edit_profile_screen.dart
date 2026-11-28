@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dropdown_search/dropdown_search.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
@@ -577,21 +578,37 @@ Future<void> _uploadAvatar() async {
                         countries.sort((a, b) => a.getLocalizedName(locale)
                             .compareTo(b.getLocalizedName(locale)));
 
-                        return DropdownButtonFormField<String>(
-                          value: _selectedCountryCode?.isNotEmpty == true
+                        return DropdownSearch<String>(
+                          items: countries.map((c) => c.alpha2).toList(),
+                          selectedItem: _selectedCountryCode?.isNotEmpty == true
                               ? _selectedCountryCode
                               : null,
-                          decoration: InputDecoration(
-                            labelText: l10n.countryCodeLabel,
-                            border: const OutlineInputBorder(),
+                          itemAsString: (item) =>
+                              CountryService().getLocalizedName(item, locale),
+                          dropdownDecoratorProps: DropDownDecoratorProps(
+                            dropdownSearchDecoration: InputDecoration(
+                              labelText: l10n.countryCodeLabel,
+                              border: const OutlineInputBorder(),
+                            ),
                           ),
-                          isExpanded: true,
-                          items: countries.map((country) {
-                            return DropdownMenuItem<String>(
-                              value: country.alpha2,
-                              child: Text(country.getLocalizedName(locale)),
-                            );
-                          }).toList(),
+                          popupProps: PopupProps.menu(
+                            showSearchBox: true,
+                            searchFieldProps: TextFieldProps(
+                              decoration: InputDecoration(
+                                hintText: 'Suche Land...',
+                                border: const OutlineInputBorder(),
+                              ),
+                            ),
+                            itemBuilder: (context, item, isSelected) {
+                              final country = countries
+                                  .firstWhere((c) => c.alpha2 == item);
+                              return ListTile(
+                                title:
+                                    Text(country.getLocalizedName(locale)),
+                                selected: isSelected,
+                              );
+                            },
+                          ),
                           onChanged: (value) {
                             if (value != null) {
                               setState(() {
