@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "1046562718883",
-    "project_id": "b5-community",
-    "storage_bucket": "b5-community.firebasestorage.app"
+    "project_number": "298426156577",
+    "project_id": "diamond-community-ngongoll",
+    "storage_bucket": "diamond-community-ngongoll.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1046562718883:android:902dada90fc92fb6f76b16",
+        "mobilesdk_app_id": "1:298426156577:android:85edeefb8c235b2d0ac560",
         "android_client_info": {
-          "package_name": "com.example.b5_community"
+          "package_name": "com.example.diamond_community"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBCaEUGNiocmEjp-hy2wqp9fZ6anrI1vdU"
+          "current_key": "AIzaSyDY-sGqitFTNZtE1QKOeNXqPuSiZcG7Akg"
         }
       ],
       "services": {

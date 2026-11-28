@@ -74,6 +74,46 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    final l10n = AppLocalizations.of(context)!;
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final repository = ref.read(authRepositoryProvider);
+      await repository.signInWithGoogle();
+      if (!mounted) return;
+
+      final redirectTarget = GoRouterState.of(
+        context,
+      ).uri.queryParameters['redirect'];
+      if (redirectTarget != null && redirectTarget.isNotEmpty) {
+        context.go(redirectTarget);
+        return;
+      }
+      context.go('/');
+    } on FirebaseAuthException catch (error) {
+      setState(() {
+        _errorMessage = _messageForAuthError(error.code, l10n);
+      });
+    } on StateError catch (error) {
+      setState(() {
+        _errorMessage = error.message;
+      });
+    } catch (_) {
+      setState(() {
+        _errorMessage = l10n.googleSignInError;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
   String _messageForAuthError(String code, AppLocalizations l10n) {
     switch (code) {
       case 'invalid-email':
@@ -84,6 +124,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return l10n.authUserNotFound;
       case 'wrong-password':
         return l10n.authWrongPassword;
+      case 'account-exists-with-different-credential':
+        return l10n.authEmailAlreadyInUse;
       default:
         return l10n.authGeneralError;
     }
@@ -121,6 +163,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 24),
+                        // Google Sign-In Button
+                        OutlinedButton.icon(
+                          onPressed: _isSubmitting ? null : _signInWithGoogle,
+                          icon: _isSubmitting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.g_mobiledata, size: 20),
+                          label: Text(
+                            _isSubmitting ? l10n.loading : l10n.googleSignInAction,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Divider
+                        Row(
+                          children: [
+                            const Expanded(child: Divider()),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                l10n.orDivider,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            const Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,

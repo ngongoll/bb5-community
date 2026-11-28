@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Baseball5 Theme (Brand Guidelines Version 2025)
+/// Diamond Theme (Brand Guidelines Version 2025)
 ///
 /// Voraussetzung: Fonts "Klavika" und "Champion" sind in der pubspec.yaml
 /// registriert (siehe vorherige Anleitung).
-class B5Colors {
-  B5Colors._();
+class DiamondColors {
+  DiamondColors._();
 
   /// Pantone 108C – RGB 255/218/0
   static const Color yellow = Color(0xFFFFDA00);
@@ -29,14 +29,14 @@ class B5Colors {
   static const Color accentGreen = Color(0xFFB5D93C);
 }
 
-class B5Fonts {
-  B5Fonts._();
+class DiamondFonts {
+  DiamondFonts._();
   static const String klavika = 'Klavika';
   static const String champion = 'Champion';
 }
 
-class B5Theme {
-  B5Theme._();
+class DiamondTheme {
+  DiamondTheme._();
 
   // ---------- Typografie ----------
   // Champion = Titel (im Guide meist GROSSBUCHSTABEN, nur eine Stärke vorhanden)
@@ -45,42 +45,42 @@ class B5Theme {
     return TextTheme(
       // Große Titel -> Champion
       displayLarge: TextStyle(
-        fontFamily: B5Fonts.champion,
+        fontFamily: DiamondFonts.champion,
         fontWeight: FontWeight.normal,
         fontSize: 56,
         height: 1.0,
         color: color,
       ),
       displayMedium: TextStyle(
-        fontFamily: B5Fonts.champion,
+        fontFamily: DiamondFonts.champion,
         fontWeight: FontWeight.normal,
         fontSize: 44,
         height: 1.0,
         color: color,
       ),
       displaySmall: TextStyle(
-        fontFamily: B5Fonts.champion,
+        fontFamily: DiamondFonts.champion,
         fontWeight: FontWeight.normal,
         fontSize: 36,
         height: 1.05,
         color: color,
       ),
       headlineLarge: TextStyle(
-        fontFamily: B5Fonts.champion,
+        fontFamily: DiamondFonts.champion,
         fontWeight: FontWeight.normal,
         fontSize: 32,
         height: 1.1,
         color: color,
       ),
       headlineMedium: TextStyle(
-        fontFamily: B5Fonts.champion,
+        fontFamily: DiamondFonts.champion,
         fontWeight: FontWeight.normal,
         fontSize: 28,
         height: 1.1,
         color: color,
       ),
       headlineSmall: TextStyle(
-        fontFamily: B5Fonts.champion,
+        fontFamily: DiamondFonts.champion,
         fontWeight: FontWeight.normal,
         fontSize: 24,
         height: 1.1,
@@ -89,19 +89,19 @@ class B5Theme {
 
       // Zwischenüberschriften -> Klavika Bold
       titleLarge: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w700,
         fontSize: 22,
         color: color,
       ),
       titleMedium: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w700,
         fontSize: 18,
         color: color,
       ),
       titleSmall: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w500,
         fontSize: 16,
         color: color,
@@ -109,21 +109,21 @@ class B5Theme {
 
       // Fließtext -> Klavika Regular
       bodyLarge: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w400,
         fontSize: 16,
         height: 1.4,
         color: color,
       ),
       bodyMedium: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w400,
         fontSize: 14,
         height: 1.4,
         color: color,
       ),
       bodySmall: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w400,
         fontSize: 12,
         height: 1.4,
@@ -132,21 +132,21 @@ class B5Theme {
 
       // Buttons, Tabs, Chips -> Klavika Bold
       labelLarge: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w700,
         fontSize: 16,
         letterSpacing: 0.5,
         color: color,
       ),
       labelMedium: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w500,
         fontSize: 13,
         letterSpacing: 0.4,
         color: color,
       ),
       labelSmall: TextStyle(
-        fontFamily: B5Fonts.klavika,
+        fontFamily: DiamondFonts.klavika,
         fontWeight: FontWeight.w500,
         fontSize: 11,
         letterSpacing: 0.4,
@@ -161,18 +161,18 @@ class B5Theme {
   static ThemeData light() {
     const scheme = ColorScheme(
       brightness: Brightness.light,
-      primary: B5Colors.yellow,
-      onPrimary: B5Colors.dark,
-      secondary: B5Colors.dark,
-      onSecondary: B5Colors.yellow,
-      tertiary: B5Colors.accentTeal,
-      onTertiary: B5Colors.dark,
+      primary: DiamondColors.yellow,
+      onPrimary: DiamondColors.dark,
+      secondary: DiamondColors.dark,
+      onSecondary: DiamondColors.yellow,
+      tertiary: DiamondColors.accentTeal,
+      onTertiary: DiamondColors.dark,
       error: Color(0xFFD32F2F),
-      onError: B5Colors.white,
-      surface: B5Colors.white,
-      onSurface: B5Colors.dark,
-      surfaceContainerHighest: B5Colors.lightGrey,
-      outline: B5Colors.midGrey,
+      onError: DiamondColors.white,
+      surface: DiamondColors.white,
+      onSurface: DiamondColors.dark,
+      surfaceContainerHighest: DiamondColors.lightGrey,
+      outline: DiamondColors.midGrey,
     );
     return _build(scheme);
   }
@@ -182,18 +182,18 @@ class B5Theme {
   static ThemeData dark() {
     const scheme = ColorScheme(
       brightness: Brightness.dark,
-      primary: B5Colors.yellow,
-      onPrimary: B5Colors.dark,
-      secondary: B5Colors.yellow,
-      onSecondary: B5Colors.dark,
-      tertiary: B5Colors.accentTeal,
-      onTertiary: B5Colors.dark,
+      primary: DiamondColors.yellow,
+      onPrimary: DiamondColors.dark,
+      secondary: DiamondColors.yellow,
+      onSecondary: DiamondColors.dark,
+      tertiary: DiamondColors.accentTeal,
+      onTertiary: DiamondColors.dark,
       error: Color(0xFFEF5350),
-      onError: B5Colors.dark,
-      surface: B5Colors.dark,
-      onSurface: B5Colors.white,
+      onError: DiamondColors.dark,
+      surface: DiamondColors.dark,
+      onSurface: DiamondColors.white,
       surfaceContainerHighest: Color(0xFF4A4540),
-      outline: B5Colors.midGrey,
+      outline: DiamondColors.midGrey,
     );
     return _build(scheme);
   }
@@ -206,72 +206,66 @@ class B5Theme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
-      fontFamily: B5Fonts.klavika,
+      fontFamily: DiamondFonts.klavika,
       textTheme: textTheme,
 
       // AppBar: immer dunkel mit gelbem Titel (Brand-Look)
       appBarTheme: AppBarTheme(
-        backgroundColor: B5Colors.dark,
-        foregroundColor: B5Colors.yellow,
+        backgroundColor: DiamondColors.dark,
+        foregroundColor: DiamondColors.yellow,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: const TextStyle(
-          fontFamily: B5Fonts.champion,
+          fontFamily: DiamondFonts.champion,
           fontWeight: FontWeight.normal,
           fontSize: 28,
-          color: B5Colors.yellow,
+          color: DiamondColors.yellow,
         ),
-        iconTheme: const IconThemeData(color: B5Colors.yellow),
+        iconTheme: const IconThemeData(color: DiamondColors.yellow),
       ),
 
       // Gelbe Hauptbuttons mit dunkler Schrift
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: B5Colors.yellow,
-          foregroundColor: B5Colors.dark,
+          backgroundColor: DiamondColors.yellow,
+          foregroundColor: DiamondColors.dark,
           textStyle: textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           elevation: 0,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: B5Colors.yellow,
-          foregroundColor: B5Colors.dark,
+          backgroundColor: DiamondColors.yellow,
+          foregroundColor: DiamondColors.dark,
           textStyle: textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: isLight ? B5Colors.dark : B5Colors.yellow,
+          foregroundColor: isLight ? DiamondColors.dark : DiamondColors.yellow,
           side: BorderSide(
-            color: isLight ? B5Colors.dark : B5Colors.yellow,
+            color: isLight ? DiamondColors.dark : DiamondColors.yellow,
             width: 2,
           ),
           textStyle: textTheme.labelLarge,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: isLight ? B5Colors.dark : B5Colors.yellow,
+          foregroundColor: isLight ? DiamondColors.dark : DiamondColors.yellow,
           textStyle: textTheme.labelLarge,
         ),
       ),
 
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: B5Colors.yellow,
-        foregroundColor: B5Colors.dark,
+        backgroundColor: DiamondColors.yellow,
+        foregroundColor: DiamondColors.dark,
       ),
 
       // Eingabefelder
@@ -285,47 +279,47 @@ class B5Theme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: B5Colors.yellow, width: 2),
+          borderSide: const BorderSide(color: DiamondColors.yellow, width: 2),
         ),
       ),
 
       // Bottom Navigation: dunkel mit gelber Auswahl
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: B5Colors.dark,
-        selectedItemColor: B5Colors.yellow,
-        unselectedItemColor: B5Colors.midGrey,
+        backgroundColor: DiamondColors.dark,
+        selectedItemColor: DiamondColors.yellow,
+        unselectedItemColor: DiamondColors.midGrey,
         type: BottomNavigationBarType.fixed,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: B5Colors.dark,
-        indicatorColor: B5Colors.yellow,
+        backgroundColor: DiamondColors.dark,
+        indicatorColor: DiamondColors.yellow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? B5Colors.dark
-                : B5Colors.white,
+                ? DiamondColors.dark
+                : DiamondColors.white,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return textTheme.labelMedium?.copyWith(
             color: states.contains(WidgetState.selected)
-                ? B5Colors.yellow
-                : B5Colors.white,
+                ? DiamondColors.yellow
+                : DiamondColors.white,
           );
         }),
       ),
 
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surfaceContainerHighest,
-        selectedColor: B5Colors.yellow,
+        selectedColor: DiamondColors.yellow,
         labelStyle: textTheme.labelMedium,
         side: BorderSide.none,
       ),
 
       tabBarTheme: TabBarThemeData(
-        labelColor: B5Colors.yellow,
-        unselectedLabelColor: B5Colors.white,
-        indicatorColor: B5Colors.yellow,
+        labelColor: DiamondColors.yellow,
+        unselectedLabelColor: DiamondColors.white,
+        indicatorColor: DiamondColors.yellow,
         labelStyle: textTheme.labelLarge,
       ),
 
@@ -335,18 +329,20 @@ class B5Theme {
       ),
 
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: B5Colors.yellow,
+        color: DiamondColors.yellow,
       ),
 
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.selected)
-                ? B5Colors.dark
-                : B5Colors.midGrey),
-        trackColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.selected)
-                ? B5Colors.yellow
-                : B5Colors.lightGrey),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? DiamondColors.dark
+              : DiamondColors.midGrey,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? DiamondColors.yellow
+              : DiamondColors.lightGrey,
+        ),
       ),
     );
   }
@@ -355,12 +351,12 @@ class B5Theme {
 // ---------------------------------------------------------------------------
 // Verwendung in main.dart:
 //
-// import 'baseball5_theme.dart';
+// import 'diamond_theme.dart';
 //
 // MaterialApp(
-//   title: 'Baseball5',
-//   theme: B5Theme.light(),
-//   darkTheme: B5Theme.dark(),
+//   title: 'Diamond',
+//   theme: DiamondTheme.light(),
+//   darkTheme: DiamondTheme.dark(),
 //   themeMode: ThemeMode.system,
 //   home: const HomePage(),
 // );

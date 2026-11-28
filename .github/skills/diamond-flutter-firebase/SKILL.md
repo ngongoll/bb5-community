@@ -1,12 +1,12 @@
 ---
-name: baseball5-flutter-firebase
-description: Build, review, and test the Baseball5 Community App in Flutter with Firebase, including Firestore data models, role-based authorization, localization, activities, teams, registrations, and security rules.
+name: diamond-flutter-firebase
+description: Build, review, and test the Diamond Community App in Flutter with Firebase, including Firestore data models, role-based authorization, localization, activities, teams, registrations, and security rules.
 ---
 
-# Baseball5 Flutter + Firebase Development Skill
+# Diamond Flutter + Firebase Development Skill
 
 ## Purpose
-Use this skill when implementing, reviewing, testing, or planning features for the Baseball5 Community App. The product is an international community app with open registration and German/English localization.
+Use this skill when implementing, reviewing, testing, or planning features for the Diamond Community App (baseball, softball and baseball5). The product is an international community app with open registration and German/English localization.
 
 ## 1. Start by inspecting the repository
 Before editing:

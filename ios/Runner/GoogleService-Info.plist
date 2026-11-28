@@ -2,18 +2,24 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CLIENT_ID</key>
+	<string>298426156577-e37dtbkb839g5ct52gd70s153uli6ohf.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.298426156577-e37dtbkb839g5ct52gd70s153uli6ohf</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>298426156577-5bl8u5o4pcrfqft08rc0iu5ifp5236bi.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
-	<string>AIzaSyCycCyIYpgPD7fD_jdLtGRnn1nll4hhQis</string>
+	<string>AIzaSyDB7_pUwuiBoSyPU-GTc_7F_vMtmCZe_6c</string>
 	<key>GCM_SENDER_ID</key>
-	<string>1046562718883</string>
+	<string>298426156577</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.b5Community</string>
+	<string>com.example.diamondCommunity</string>
 	<key>PROJECT_ID</key>
-	<string>b5-community</string>
+	<string>diamond-community-ngongoll</string>
 	<key>STORAGE_BUCKET</key>
-	<string>b5-community.firebasestorage.app</string>
+	<string>diamond-community-ngongoll.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:1046562718883:ios:ac5cac9e85494ff9f76b16</string>
+	<string>1:298426156577:ios:a1143305970072310ac560</string>
 </dict>
 </plist>

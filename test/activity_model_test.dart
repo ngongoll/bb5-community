@@ -1,4 +1,4 @@
-import 'package:b5_community/features/activities/domain/activity.dart';
+import 'package:diamond_community/features/activities/domain/activity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

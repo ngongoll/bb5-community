@@ -9,10 +9,10 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get appName => 'Baseball5 Community';
+  String get appName => 'Diamond Community';
 
   @override
-  String get welcomeTitle => 'Willkommen bei der Baseball5 Community';
+  String get welcomeTitle => 'Willkommen bei der Diamond Community';
 
   @override
   String get welcomeSubtitle =>
@@ -26,7 +26,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get communitySummary =>
-      'Updates, Gespräche und lokale Baseball-Netzwerke.';
+      'Updates, Gespräche und lokale Baseball- und Softball-Netzwerke.';
 
   @override
   String get communityPlaceholder =>
@@ -57,7 +57,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get teamsPageDescription =>
-      'Entdecke bestehende Baseball5-Teams oder erstelle dein eigenes.';
+      'Entdecke bestehende Baseball- und Softball-Teams oder erstelle dein eigenes.';
 
   @override
   String get myTeamsSectionTitle => 'Meine Teams';
@@ -286,7 +286,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get homeGreeting =>
-      'Finde Trainingseinheiten, lerne neue Mitspieler kennen und halte dein Baseball5-Netzwerk aktiv.';
+      'Finde Trainingseinheiten, lerne neue Mitspieler kennen und halte dein Baseball- und Softball-Netzwerk aktiv.';
 
   @override
   String get homeFeaturedTitle => 'Diese Woche auf dem Feld';
@@ -398,6 +398,19 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get authGeneralError =>
       'Etwas ist schiefgelaufen. Bitte versuche es erneut.';
+
+  @override
+  String get googleSignInAction => 'Mit Google fortfahren';
+
+  @override
+  String get googleSignInError =>
+      'Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.';
+
+  @override
+  String get googleSignInCancelled => 'Google-Anmeldung wurde abgebrochen.';
+
+  @override
+  String get orDivider => 'oder';
 
   @override
   String get profileTitle => 'Profil';

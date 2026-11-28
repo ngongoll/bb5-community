@@ -1,4 +1,4 @@
-import 'package:b5_community/features/auth/domain/user_profile.dart';
+import 'package:diamond_community/features/auth/domain/user_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -101,13 +101,13 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Baseball5 Community'**
+  /// **'Diamond Community'**
   String get appName;
 
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to the Baseball5 Community'**
+  /// **'Welcome to the Diamond Community'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeSubtitle.
@@ -131,7 +131,7 @@ abstract class AppLocalizations {
   /// No description provided for @communitySummary.
   ///
   /// In en, this message translates to:
-  /// **'Updates, conversations and local baseball networks.'**
+  /// **'Updates, conversations and local baseball & softball networks.'**
   String get communitySummary;
 
   /// No description provided for @communityPlaceholder.
@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamsPageDescription.
   ///
   /// In en, this message translates to:
-  /// **'Discover existing Baseball5 teams or create your own.'**
+  /// **'Discover existing baseball and softball teams or create your own.'**
   String get teamsPageDescription;
 
   /// No description provided for @myTeamsSectionTitle.
@@ -599,7 +599,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeGreeting.
   ///
   /// In en, this message translates to:
-  /// **'Find training sessions, meet new teammates, and keep your baseball5 circle active.'**
+  /// **'Find training sessions, meet new teammates, and keep your baseball & softball circle active.'**
   String get homeGreeting;
 
   /// No description provided for @homeFeaturedTitle.
@@ -805,6 +805,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get authGeneralError;
+
+  /// No description provided for @googleSignInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get googleSignInAction;
+
+  /// No description provided for @googleSignInError.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Sign-In failed. Please try again.'**
+  String get googleSignInError;
+
+  /// No description provided for @googleSignInCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Sign-In was cancelled.'**
+  String get googleSignInCancelled;
+
+  /// No description provided for @orDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
 
   /// No description provided for @profileTitle.
   ///

@@ -1,4 +1,4 @@
-import 'package:b5_community/app/app_locale_provider.dart';
+import 'package:diamond_community/app/app_locale_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

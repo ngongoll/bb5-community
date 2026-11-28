@@ -30,10 +30,7 @@ class DefaultFirebaseOptions {
           'you can reconfigure this by running the FlutterFire CLI again.',
         );
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -47,39 +44,45 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDkCuAaaS_-aGhvJ0iVGyt9Zx-w9q6GLbk',
-    appId: '1:1046562718883:web:26dadc7b619ec460f76b16',
-    messagingSenderId: '1046562718883',
-    projectId: 'b5-community',
-    authDomain: 'b5-community.firebaseapp.com',
-    storageBucket: 'b5-community.firebasestorage.app',
-    measurementId: 'G-C8RYM3K6YR',
+    apiKey: 'AIzaSyBPF9uqhfouiNDriiLKOjulewV5duKLXPA',
+    appId: '1:298426156577:web:880f70dfe8c28e8c0ac560',
+    messagingSenderId: '298426156577',
+    projectId: 'diamond-community-ngongoll',
+    authDomain: 'diamond-community-ngongoll.firebaseapp.com',
+    storageBucket: 'diamond-community-ngongoll.firebasestorage.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyDkCuAaaS_-aGhvJ0iVGyt9Zx-w9q6GLbk',
-    appId: '1:1046562718883:web:26dadc7b619ec460f76b16',
-    messagingSenderId: '1046562718883',
-    projectId: 'b5-community',
-    authDomain: 'b5-community.firebaseapp.com',
-    storageBucket: 'b5-community.firebasestorage.app',
-    measurementId: 'G-C8RYM3K6YR',
+    apiKey: 'AIzaSyDB7_pUwuiBoSyPU-GTc_7F_vMtmCZe_6c',
+    appId: '1:298426156577:ios:a1143305970072310ac560',
+    messagingSenderId: '298426156577',
+    projectId: 'diamond-community-ngongoll',
+    storageBucket: 'diamond-community-ngongoll.firebasestorage.app',
+    iosBundleId: 'com.example.diamondCommunity',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBCaEUGNiocmEjp-hy2wqp9fZ6anrI1vdU',
-    appId: '1:1046562718883:android:902dada90fc92fb6f76b16',
-    messagingSenderId: '1046562718883',
-    projectId: 'b5-community',
-    storageBucket: 'b5-community.firebasestorage.app',
+    apiKey: 'AIzaSyDY-sGqitFTNZtE1QKOeNXqPuSiZcG7Akg',
+    appId: '1:298426156577:android:85edeefb8c235b2d0ac560',
+    messagingSenderId: '298426156577',
+    projectId: 'diamond-community-ngongoll',
+    storageBucket: 'diamond-community-ngongoll.firebasestorage.app',
+  );
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyDB7_pUwuiBoSyPU-GTc_7F_vMtmCZe_6c',
+    appId: '1:298426156577:ios:a1143305970072310ac560',
+    messagingSenderId: '298426156577',
+    projectId: 'diamond-community-ngongoll',
+    storageBucket: 'diamond-community-ngongoll.firebasestorage.app',
+    iosBundleId: 'com.example.diamondCommunity',
   );
 
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCycCyIYpgPD7fD_jdLtGRnn1nll4hhQis',
-    appId: '1:1046562718883:ios:ac5cac9e85494ff9f76b16',
-    messagingSenderId: '1046562718883',
-    projectId: 'b5-community',
-    storageBucket: 'b5-community.firebasestorage.app',
-    iosBundleId: 'com.example.b5Community',
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyBPF9uqhfouiNDriiLKOjulewV5duKLXPA',
+    appId: '1:298426156577:web:5403d4c3d5ce7f2c0ac560',
+    messagingSenderId: '298426156577',
+    projectId: 'diamond-community-ngongoll',
+    authDomain: 'diamond-community-ngongoll.firebaseapp.com',
+    storageBucket: 'diamond-community-ngongoll.firebasestorage.app',
   );
 }

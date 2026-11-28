@@ -8,5 +8,5 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeFirebase();
 
-  runApp(const ProviderScope(child: Baseball5App()));
+  runApp(const ProviderScope(child: DiamondApp()));
 }

@@ -1,5 +1,5 @@
-import 'package:b5_community/features/teams/presentation/create_team_screen.dart';
-import 'package:b5_community/l10n/app_localizations.dart';
+import 'package:diamond_community/features/teams/presentation/create_team_screen.dart';
+import 'package:diamond_community/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

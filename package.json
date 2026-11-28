@@ -1,7 +1,7 @@
 {
-  "name": "bb5_community",
+  "name": "diamond-community",
   "version": "1.0.0",
-  "description": "This is the initial Flutter app foundation for the Baseball5 Community project.",
+  "description": "Diamond Community app foundation for baseball, softball and baseball5.",
   "main": "index.js",
   "directories": {
     "lib": "lib",

@@ -47,7 +47,7 @@ class AppShell extends StatelessWidget {
           onTap: () => navigationShell.goBranch(0),
           child: const Padding(
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Text('BASEBALL5'),
+            child: Text('DIAMOND'),
           ),
         ),
       ),

@@ -1,6 +1,6 @@
-# Baseball5 Community App
+# Diamond Community App
 
-This is the initial Flutter app foundation for the Baseball5 Community project.
+This is the initial Flutter app foundation for the Diamond Community project (baseball, softball and baseball5).
 
 ## Current project setup
 - Flutter SDK: 3.47.8

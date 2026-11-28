@@ -1,6 +1,6 @@
-# GitHub Copilot Instructions — Baseball5 Community App
+# GitHub Copilot Instructions — Diamond Community App
 
-This repository contains an international Baseball5 community app built with Flutter and Firebase. German (`de`) and English (`en`) are the initial locales. Registration is open to interested users.
+This repository contains an international Diamond community app for baseball, softball and baseball5, built with Flutter and Firebase. German (`de`) and English (`en`) are the initial locales. Registration is open to interested users.
 
 ## Always
 - Read `AGENTS.md` and relevant feature documentation before making architectural changes.
@@ -37,4 +37,4 @@ This repository contains an international Baseball5 community app built with Flu
 - Never claim a command passed unless it was run and its result was observed.
 - Summarize what changed, tests run, outcomes, and remaining manual steps.
 
-For task workflows and detailed conventions, see `.github/skills/baseball5-flutter-firebase/SKILL.md`.
+For task workflows and detailed conventions, see `.github/skills/diamond-flutter-firebase/SKILL.md`.

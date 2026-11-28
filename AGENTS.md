@@ -1,12 +1,12 @@
-# AGENTS.md — Baseball5 Community App
+# AGENTS.md — Diamond Community App
 
 ## Mission
-Build and maintain an international Baseball5 community app using Flutter and Firebase. The app starts with German and English and supports open registration. Core MVP areas are profiles, player discovery, teams/clubs, training/Open Play, activities/events, registrations, learning content, notifications, moderation, privacy, and role-based access control.
+Build and maintain an international Diamond community app for baseball, softball and baseball5 using Flutter and Firebase. The app starts with German and English and supports open registration. Core MVP areas are profiles, player discovery, teams/clubs, training/Open Play, activities/events, registrations, learning content, notifications, moderation, privacy, and role-based access control.
 
 ## Source of truth
 - Follow the architecture and conventions already established in the repository.
 - Read this file and `.github/copilot-instructions.md` before making changes.
-- For task-specific workflows, read `.github/skills/baseball5-flutter-firebase/SKILL.md`.
+- For task-specific workflows, read `.github/skills/diamond-flutter-firebase/SKILL.md`.
 - Do not invent existing files, package versions, Firebase configuration, schema fields, or deployment state. Inspect the repository first.
 - If project code conflicts with these instructions, explain the conflict and propose the smallest safe migration rather than silently rewriting large areas.
 

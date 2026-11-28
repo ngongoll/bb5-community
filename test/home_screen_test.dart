@@ -1,7 +1,7 @@
-import 'package:b5_community/app/app.dart';
-import 'package:b5_community/app/app_shell.dart';
-import 'package:b5_community/features/auth/data/auth_providers.dart';
-import 'package:b5_community/l10n/app_localizations.dart';
+import 'package:diamond_community/app/app.dart';
+import 'package:diamond_community/app/app_shell.dart';
+import 'package:diamond_community/features/auth/data/auth_providers.dart';
+import 'package:diamond_community/l10n/app_localizations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +17,7 @@ void main() {
             (ref) => const Stream<User?>.empty(),
           ),
         ],
-        child: const Baseball5App(),
+        child: const DiamondApp(),
       ),
     );
 
@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/profile');
 
-    await tester.tap(find.text('Baseball5'));
+    await tester.tap(find.text('DIAMOND'));
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/');
   });

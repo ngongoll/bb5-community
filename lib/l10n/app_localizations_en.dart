@@ -9,10 +9,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Baseball5 Community';
+  String get appName => 'Diamond Community';
 
   @override
-  String get welcomeTitle => 'Welcome to the Baseball5 Community';
+  String get welcomeTitle => 'Welcome to the Diamond Community';
 
   @override
   String get welcomeSubtitle =>
@@ -26,7 +26,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communitySummary =>
-      'Updates, conversations and local baseball networks.';
+      'Updates, conversations and local baseball & softball networks.';
 
   @override
   String get communityPlaceholder =>
@@ -56,7 +56,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamsPageDescription =>
-      'Discover existing Baseball5 teams or create your own.';
+      'Discover existing baseball and softball teams or create your own.';
 
   @override
   String get myTeamsSectionTitle => 'My teams';
@@ -283,7 +283,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeGreeting =>
-      'Find training sessions, meet new teammates, and keep your baseball5 circle active.';
+      'Find training sessions, meet new teammates, and keep your baseball & softball circle active.';
 
   @override
   String get homeFeaturedTitle => 'This week on the field';
@@ -393,6 +393,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authGeneralError => 'Something went wrong. Please try again.';
+
+  @override
+  String get googleSignInAction => 'Continue with Google';
+
+  @override
+  String get googleSignInError => 'Google Sign-In failed. Please try again.';
+
+  @override
+  String get googleSignInCancelled => 'Google Sign-In was cancelled.';
+
+  @override
+  String get orDivider => 'or';
 
   @override
   String get profileTitle => 'Profile';

@@ -5,10 +5,11 @@ import '../l10n/app_localizations.dart';
 import 'app_locale_provider.dart';
 import 'router.dart';
 import 'theme.dart';
-// import '../theme/baseball5_theme.dart';
 
-class Baseball5App extends ConsumerWidget {
-  const Baseball5App({super.key});
+// import '../theme/diamond_theme.dart';
+
+class DiamondApp extends ConsumerWidget {
+  const DiamondApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -16,14 +17,14 @@ class Baseball5App extends ConsumerWidget {
     final localeController = ref.watch(appLocaleProvider);
 
     return MaterialApp.router(
-      title: 'Baseball5 Community',
+      title: 'Diamond Community',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       locale: localeController.locale,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       // theme: B5Theme.light(),
-      // darkTheme: B5Theme.dark(),  
+      // darkTheme: B5Theme.dark(),
       themeMode: ThemeMode.system,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

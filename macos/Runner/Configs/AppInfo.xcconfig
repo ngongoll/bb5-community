@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = b5_community
+PRODUCT_NAME = diamond_community
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.b5Community
+PRODUCT_BUNDLE_IDENTIFIER = com.example.diamondCommunity
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
