@@ -914,6 +914,66 @@ abstract class AppLocalizations {
   /// **'The bio must not exceed 300 characters.'**
   String get bioValidationMessage;
 
+  /// No description provided for @displayNameUniqueError.
+  ///
+  /// In en, this message translates to:
+  /// **'This display name is already taken. Please choose another.'**
+  String get displayNameUniqueError;
+
+  /// No description provided for @avatarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture'**
+  String get avatarLabel;
+
+  /// No description provided for @avatarChangeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get avatarChangeAction;
+
+  /// No description provided for @avatarRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get avatarRemoveAction;
+
+  /// No description provided for @avatarCameraAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get avatarCameraAction;
+
+  /// No description provided for @avatarGalleryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get avatarGalleryAction;
+
+  /// No description provided for @avatarLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo...'**
+  String get avatarLoading;
+
+  /// No description provided for @avatarError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to upload photo. Please try again.'**
+  String get avatarError;
+
+  /// No description provided for @avatarFormatError.
+  ///
+  /// In en, this message translates to:
+  /// **'Only JPG, PNG, and WebP images are allowed.'**
+  String get avatarFormatError;
+
+  /// No description provided for @avatarSizeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Image must be smaller than 5 MB.'**
+  String get avatarSizeError;
+
   /// No description provided for @logoutAction.
   ///
   /// In en, this message translates to:

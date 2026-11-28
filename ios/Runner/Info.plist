@@ -68,6 +68,12 @@
 		</array>
 <key>UIStatusBarHidden</key>
  		<false/>
+		<key>NSCameraUsageDescription</key>
+		<string>Diese App benötigt Zugriff auf die Kamera, um Profilbilder aufzunehmen.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Diese App benötigt Zugriff auf die Fotobibliothek, um Profilbilder auszuwählen.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>Diese App benötigt Zugriff, um Profilbilder in der Fotobibliothek zu speichern.</string>
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>

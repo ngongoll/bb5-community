@@ -10,6 +10,7 @@ class UserProfile {
     this.preferredLanguage = 'en',
     this.experienceLevel = 'beginner',
     this.bio,
+    this.avatarPhotoUrl,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -22,6 +23,7 @@ class UserProfile {
   final String preferredLanguage;
   final String experienceLevel;
   final String? bio;
+  final String? avatarPhotoUrl;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -49,6 +51,7 @@ class UserProfile {
       preferredLanguage: preferredLanguage,
       experienceLevel: 'beginner',
       bio: null,
+      avatarPhotoUrl: null,
       createdAt: now,
       updatedAt: now,
     );
@@ -67,6 +70,7 @@ class UserProfile {
       preferredLanguage: json['preferredLanguage'] as String? ?? 'en',
       experienceLevel: json['experienceLevel'] as String? ?? 'beginner',
       bio: json['bio'] as String?,
+      avatarPhotoUrl: json['avatarPhotoUrl'] as String?,
       createdAt: createdAtValue is DateTime
           ? createdAtValue
           : (createdAtValue is Timestamp
@@ -90,6 +94,7 @@ class UserProfile {
       'preferredLanguage': preferredLanguage,
       'experienceLevel': experienceLevel,
       'bio': bio,
+      'avatarPhotoUrl': avatarPhotoUrl,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -104,6 +109,7 @@ class UserProfile {
     String? preferredLanguage,
     String? experienceLevel,
     String? bio,
+    String? avatarPhotoUrl,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -116,6 +122,7 @@ class UserProfile {
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       experienceLevel: experienceLevel ?? this.experienceLevel,
       bio: bio ?? this.bio,
+      avatarPhotoUrl: avatarPhotoUrl ?? this.avatarPhotoUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

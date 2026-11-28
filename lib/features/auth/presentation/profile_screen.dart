@@ -71,6 +71,26 @@ class ProfileScreen extends ConsumerWidget {
                 return ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
+                    // Avatar
+                    Center(
+                      child: CircleAvatar(
+                        radius: 60,
+                        backgroundColor:
+                            Theme.of(context).colorScheme.surfaceContainerHighest,
+                        backgroundImage: profile.avatarPhotoUrl != null
+                            ? NetworkImage(profile.avatarPhotoUrl!)
+                            : null,
+                        child: profile.avatarPhotoUrl == null
+                            ? Icon(
+                                Icons.person_rounded,
+                                size: 60,
+                                color:
+                                    Theme.of(context).colorScheme.onSurfaceVariant,
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
@@ -82,7 +102,8 @@ class ProfileScreen extends ConsumerWidget {
                                 Expanded(
                                   child: Text(
                                     profile.displayName,
-                                    style: Theme.of(context).textTheme.headlineSmall,
+                                    style:
+                                        Theme.of(context).textTheme.headlineSmall,
                                   ),
                                 ),
                                 IconButton(
@@ -111,12 +132,8 @@ class ProfileScreen extends ConsumerWidget {
                               label: l10n.experienceLabel,
                               value: profile.experienceLevel,
                             ),
-                            _InfoRow(label: l10n.bioLabel, value: profile.bio ?? '—'),
-                            const SizedBox(height: 12),
-                            Text(
-                              'UID: ${currentUser.uid}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
+                            _InfoRow(
+                                label: l10n.bioLabel, value: profile.bio ?? '—'),
                           ],
                         ),
                       ),
@@ -148,7 +165,8 @@ class ProfileScreen extends ConsumerWidget {
                                   .map(
                                     (locale) => DropdownMenuItem<Locale>(
                                       value: locale,
-                                      child: Text(locale.languageCode.toUpperCase()),
+                                      child: Text(
+                                          locale.languageCode.toUpperCase()),
                                     ),
                                   )
                                   .toList(),

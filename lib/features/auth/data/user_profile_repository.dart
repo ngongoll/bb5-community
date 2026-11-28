@@ -41,12 +41,40 @@ class UserProfileRepository {
     return UserProfile.fromJson({...snapshot.data() ?? {}, 'uid': snapshot.id});
   }
 
+  Future<bool> isDisplayNameTaken(String displayName, {String? excludeUid}) async {
+    if (Firebase.apps.isEmpty) {
+      throw StateError('Firebase is not initialized for this platform.');
+    }
+
+    final query = await _usersRef
+        .where('displayName', isEqualTo: displayName.trim())
+        .limit(1)
+        .get();
+
+    if (query.docs.isEmpty) {
+      return false;
+    }
+
+    // If excludeUid is provided, check if the found document belongs to a different user
+    if (excludeUid != null) {
+      return query.docs.first.id != excludeUid;
+    }
+
+    return true;
+  }
+
   Future<void> saveProfile(UserProfile profile) async {
     if (Firebase.apps.isEmpty) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
     profile.validate();
+
+    // Check if display name is unique (excluding current user)
+    final isTaken = await isDisplayNameTaken(profile.displayName, excludeUid: profile.uid);
+    if (isTaken) {
+      throw ArgumentError('Display name is already taken.');
+    }
 
     await _usersRef
         .doc(profile.uid)
@@ -60,6 +88,12 @@ class UserProfileRepository {
 
     final nextProfile = profile.copyWith(updatedAt: DateTime.now().toUtc());
     nextProfile.validate();
+
+    // Check if display name is unique (excluding current user)
+    final isTaken = await isDisplayNameTaken(nextProfile.displayName, excludeUid: nextProfile.uid);
+    if (isTaken) {
+      throw ArgumentError('Display name is already taken.');
+    }
 
     await _usersRef
         .doc(nextProfile.uid)

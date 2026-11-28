@@ -457,5 +457,37 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Biografie darf 300 Zeichen nicht überschreiten.';
 
   @override
+  String get displayNameUniqueError =>
+      'Dieser Anzeigename ist bereits vergeben. Bitte wähle einen anderen.';
+
+  @override
+  String get avatarLabel => 'Profilbild';
+
+  @override
+  String get avatarChangeAction => 'Foto ändern';
+
+  @override
+  String get avatarRemoveAction => 'Foto entfernen';
+
+  @override
+  String get avatarCameraAction => 'Foto aufnehmen';
+
+  @override
+  String get avatarGalleryAction => 'Aus Galerie wählen';
+
+  @override
+  String get avatarLoading => 'Foto wird hochgeladen...';
+
+  @override
+  String get avatarError =>
+      'Foto konnte nicht hochgeladen werden. Bitte versuche es erneut.';
+
+  @override
+  String get avatarFormatError => 'Nur JPG, PNG und WebP Bilder sind erlaubt.';
+
+  @override
+  String get avatarSizeError => 'Das Bild darf maximal 5 MB groß sein.';
+
+  @override
   String get logoutAction => 'Abmelden';
 }

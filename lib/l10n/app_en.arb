@@ -136,5 +136,15 @@
   "bioLabel": "About you",
   "countryCodeValidationMessage": "Country codes must be 2 letters, for example DE or US.",
   "bioValidationMessage": "The bio must not exceed 300 characters.",
+  "displayNameUniqueError": "This display name is already taken. Please choose another.",
+  "avatarLabel": "Profile picture",
+  "avatarChangeAction": "Change photo",
+  "avatarRemoveAction": "Remove photo",
+  "avatarCameraAction": "Take photo",
+  "avatarGalleryAction": "Choose from gallery",
+  "avatarLoading": "Uploading photo...",
+  "avatarError": "Failed to upload photo. Please try again.",
+  "avatarFormatError": "Only JPG, PNG, and WebP images are allowed.",
+  "avatarSizeError": "Image must be smaller than 5 MB.",
   "logoutAction": "Log out"
 }

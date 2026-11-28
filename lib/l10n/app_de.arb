@@ -136,5 +136,15 @@
   "bioLabel": "Über dich",
   "countryCodeValidationMessage": "Ländercodes müssen 2 Buchstaben lang sein, zum Beispiel DE oder US.",
   "bioValidationMessage": "Die Biografie darf 300 Zeichen nicht überschreiten.",
+  "displayNameUniqueError": "Dieser Anzeigename ist bereits vergeben. Bitte wähle einen anderen.",
+  "avatarLabel": "Profilbild",
+  "avatarChangeAction": "Foto ändern",
+  "avatarRemoveAction": "Foto entfernen",
+  "avatarCameraAction": "Foto aufnehmen",
+  "avatarGalleryAction": "Aus Galerie wählen",
+  "avatarLoading": "Foto wird hochgeladen...",
+  "avatarError": "Foto konnte nicht hochgeladen werden. Bitte versuche es erneut.",
+  "avatarFormatError": "Nur JPG, PNG und WebP Bilder sind erlaubt.",
+  "avatarSizeError": "Das Bild darf maximal 5 MB groß sein.",
   "logoutAction": "Abmelden"
 }

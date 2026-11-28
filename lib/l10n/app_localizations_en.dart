@@ -450,5 +450,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bioValidationMessage => 'The bio must not exceed 300 characters.';
 
   @override
+  String get displayNameUniqueError =>
+      'This display name is already taken. Please choose another.';
+
+  @override
+  String get avatarLabel => 'Profile picture';
+
+  @override
+  String get avatarChangeAction => 'Change photo';
+
+  @override
+  String get avatarRemoveAction => 'Remove photo';
+
+  @override
+  String get avatarCameraAction => 'Take photo';
+
+  @override
+  String get avatarGalleryAction => 'Choose from gallery';
+
+  @override
+  String get avatarLoading => 'Uploading photo...';
+
+  @override
+  String get avatarError => 'Failed to upload photo. Please try again.';
+
+  @override
+  String get avatarFormatError => 'Only JPG, PNG, and WebP images are allowed.';
+
+  @override
+  String get avatarSizeError => 'Image must be smaller than 5 MB.';
+
+  @override
   String get logoutAction => 'Log out';
 }
