@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'app_locale_provider.dart';
 import 'router.dart';
 import 'theme.dart';
+// import '../theme/baseball5_theme.dart';
 
 class Baseball5App extends ConsumerWidget {
   const Baseball5App({super.key});
@@ -21,6 +22,8 @@ class Baseball5App extends ConsumerWidget {
       locale: localeController.locale,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      // theme: B5Theme.light(),
+      // darkTheme: B5Theme.dark(),  
       themeMode: ThemeMode.system,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

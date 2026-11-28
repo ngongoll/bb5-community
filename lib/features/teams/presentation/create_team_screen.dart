@@ -38,7 +38,8 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   void initState() {
     super.initState();
     if (widget.isEditing) {
-      _loadExistingTeam();
+      _isLoadingTeam = true; // direkt Spinner zeigen, kein leeres Formular-Flackern
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadExistingTeam());
     }
   }
 

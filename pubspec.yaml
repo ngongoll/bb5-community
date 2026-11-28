@@ -20,7 +20,46 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
   generate: true
+  fonts:
+    - family: Klavika
+      fonts:
+        - asset: assets/fonts/KlavikaBasic-Regular.otf
+          weight: 400
+        - asset: assets/fonts/KlavikaBasic-Medium.otf
+          weight: 500
+        - asset: assets/fonts/KlavikaBasic-Bold.otf
+          weight: 700
+
+    - family: Champion
+      fonts:
+        - asset: assets/fonts/Champion_HTF-Lightweight_Regular.otf
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/branding/app_icon.png"
+  remove_alpha_ios: true
+  adaptive_icon_background: "#3D3935"
+  adaptive_icon_foreground: "assets/branding/app_icon_foreground.png"
+  # Nur falls du Web nutzt:
+  web:
+    generate: true
+    image_path: "assets/branding/app_icon.png"
+    background_color: "#3D3935"
+    theme_color: "#FFDA00"
+    
+flutter_native_splash:
+  color: "#3D3935"
+  image: assets/branding/splash_logo.png
+  color_dark: "#3D3935"
+  image_dark: assets/branding/splash_logo.png
+  android_12:
+    color: "#3D3935"
+    image: assets/branding/splash_logo.png
+  web: false   # auf true setzen, falls du Web auslieferst
