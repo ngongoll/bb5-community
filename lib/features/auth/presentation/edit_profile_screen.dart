@@ -47,12 +47,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final user = FirebaseAuth.instance.currentUser;
     final l10n = AppLocalizations.of(context)!;
 
+    debugPrint('=== _saveProfile called ===');
+    debugPrint('  user: ${user?.uid}');
+    debugPrint('  _avatarPhotoUrl: $_avatarPhotoUrl');
+
     if (user == null) {
+      debugPrint('=== _saveProfile aborted: no user ===');
       setState(() => _errorMessage = l10n.notAuthenticatedError);
       return;
     }
 
     if (!_formKey.currentState!.validate()) {
+      debugPrint('=== _saveProfile aborted: form invalid ===');
       return;
     }
 
@@ -64,6 +70,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     try {
       final repository = ref.read(userProfileRepositoryProvider);
       final existingProfile = await repository.fetchProfile(user.uid);
+      debugPrint('=== Existing profile fetched: ${existingProfile != null ? 'yes' : 'no'} ===');
+      
       final profile =
           (existingProfile ??
                   UserProfile.empty(uid: user.uid, email: user.email ?? ''))
@@ -87,17 +95,28 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 updatedAt: DateTime.now().toUtc(),
               );
 
+      debugPrint('=== Profile to save ===');
+      debugPrint('  uid: ${profile.uid}');
+      debugPrint('  displayName: ${profile.displayName}');
+      debugPrint('  avatarPhotoUrl: ${profile.avatarPhotoUrl}');
+
       profile.validate();
       await repository.updateProfile(profile);
+      debugPrint('=== Profile saved successfully ===');
 
       if (!mounted) return;
       context.pop();
     } on StateError catch (error) {
+      debugPrint('=== Profile save StateError: ${error.message} ===');
       setState(() => _errorMessage = error.message);
     } on ArgumentError catch (error) {
+      debugPrint('=== Profile save ArgumentError: ${error.message} ===');
       setState(() => _errorMessage = error.message);
-    } catch (_) {
-      setState(() => _errorMessage = l10n.profileSaveError);
+    } catch (error, stackTrace) {
+      debugPrint('=== Profile save error ===');
+      debugPrint('  error: $error');
+      debugPrint('  stackTrace: $stackTrace');
+      setState(() => _errorMessage = '$error');
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -109,6 +128,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final l10n = AppLocalizations.of(context)!;
     final picker = ImagePicker();
 
+    debugPrint('=== _pickImage called with source: $source ===');
+
     try {
       final pickedFile = await picker.pickImage(
         source: source,
@@ -117,23 +138,36 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         imageQuality: 85,
       );
 
+      debugPrint('=== ImagePicker result: ${pickedFile != null ? 'success' : 'cancelled'} ===');
+
       if (pickedFile != null) {
         final bytes = await pickedFile.readAsBytes();
 
+        debugPrint('=== Picked image details ===');
+        debugPrint('  name: ${pickedFile.name}');
+        debugPrint('  path: ${pickedFile.path}');
+        debugPrint('  size: ${bytes.length} bytes (${(bytes.length / 1024).toStringAsFixed(1)} KB)');
+        debugPrint('  mimeType: ${pickedFile.mimeType}');
+
         // Check file size (5MB limit)
         if (bytes.length > 5 * 1024 * 1024) {
+          debugPrint('=== File too large: ${bytes.length} > 5MB ===');
           if (mounted) {
             setState(() => _errorMessage = l10n.avatarSizeError);
           }
           return;
         }
 
-        // Check file format
+        // Check file format by extension (more permissive for iOS)
         final name = pickedFile.name.toLowerCase();
-        if (!(name.endsWith('.jpg') ||
-            name.endsWith('.jpeg') ||
-            name.endsWith('.png') ||
-            name.endsWith('.webp'))) {
+        final validExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
+        final hasValidExtension = validExtensions.any((ext) => name.endsWith(ext));
+        
+        if (!hasValidExtension && !name.contains('.')) {
+          // Some iOS files might not have extension in name, allow if it's a photo
+          debugPrint('No extension found in filename, allowing upload');
+        } else if (!hasValidExtension) {
+          debugPrint('=== Invalid file format: $name ===');
           if (mounted) {
             setState(() => _errorMessage = l10n.avatarFormatError);
           }
@@ -146,22 +180,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             _selectedImageBytes = bytes;
             _errorMessage = null;
           });
+          debugPrint('=== State updated, calling _uploadAvatar ===');
           // Automatically upload the avatar
           _uploadAvatar();
         }
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('=== Pick image error: $e ===');
+      debugPrint('Stack trace: $stackTrace');
       if (mounted) {
         setState(() => _errorMessage = l10n.avatarError);
       }
     }
   }
 
-  Future<void> _uploadAvatar() async {
+Future<void> _uploadAvatar() async {
     final user = FirebaseAuth.instance.currentUser;
     final l10n = AppLocalizations.of(context)!;
 
+    debugPrint('=== _uploadAvatar called ===');
+    debugPrint('  user: ${user?.uid}');
+    debugPrint('  _selectedImage: ${_selectedImage != null ? "exists" : "null"}');
+
     if (user == null || _selectedImage == null) {
+      debugPrint('=== _uploadAvatar aborted: user or image null ===');
       return;
     }
 
@@ -171,16 +213,63 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     });
 
     try {
+      // Determine file extension and content type from the picked file
+      final fileName = _selectedImage!.name;
+      final extension = fileName.contains('.')
+          ? fileName.substring(fileName.lastIndexOf('.'))
+          : '.jpg';
+
+      // Debug: print file info
+      debugPrint('=== Upload details ===');
+      debugPrint('  fileName: $fileName');
+      debugPrint('  extension: $extension');
+      debugPrint('  path: ${_selectedImage!.path}');
+      debugPrint('  storage path: avatars/${user.uid}$extension');
+
+      String contentType;
+      switch (extension.toLowerCase()) {
+        case '.png':
+          contentType = 'image/png';
+          break;
+        case '.webp':
+          contentType = 'image/webp';
+          break;
+        case '.jpg':
+        case '.jpeg':
+        default:
+          contentType = 'image/jpeg';
+          break;
+      }
+      debugPrint('  contentType: $contentType');
+
       final storageRef = FirebaseStorage.instance
           .ref()
           .child('avatars')
-          .child('${user.uid}.jpg');
+          .child('${user.uid}$extension');
 
-      final uploadTask = storageRef.putFile(File(_selectedImage!.path));
+      final metadata = SettableMetadata(
+        contentType: contentType,
+        customMetadata: {'uploadedBy': user.uid},
+      );
+
+      debugPrint('=== Starting upload... ===');
+      final uploadTask = storageRef.putFile(
+        File(_selectedImage!.path),
+        metadata,
+      );
       final snapshot = await uploadTask;
 
+      debugPrint('=== Upload completed ===');
+      debugPrint('  state: ${snapshot.state}');
+      debugPrint('  bytesTransferred: ${snapshot.bytesTransferred}');
+      debugPrint('  totalBytes: ${snapshot.totalBytes}');
+      debugPrint('  ref: ${snapshot.ref.fullPath}');
+
       if (snapshot.state == TaskState.success) {
+        debugPrint('=== Getting download URL... ===');
         final downloadUrl = await storageRef.getDownloadURL();
+        debugPrint('  downloadUrl: $downloadUrl');
+        
         if (mounted) {
           setState(() {
             _avatarPhotoUrl = downloadUrl;
@@ -188,14 +277,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             _selectedImageBytes = null;
             _isUploadingAvatar = false;
           });
+          debugPrint('=== Avatar URL set in state ===');
+          debugPrint('  _avatarPhotoUrl: $_avatarPhotoUrl');
         }
       } else {
-        throw StateError('Upload failed');
+        debugPrint('=== Upload failed with state: ${snapshot.state} ===');
+        throw StateError('Upload failed with state: ${snapshot.state}');
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('=== Avatar upload error ===');
+      debugPrint('  error: $error');
+      debugPrint('  stackTrace: $stackTrace');
       if (mounted) {
         setState(() {
-          _errorMessage = l10n.avatarError;
+          _errorMessage = '$error';
           _isUploadingAvatar = false;
         });
       }
@@ -291,6 +386,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       );
     }
 
+    String _buildAvatarUrl(String url) {
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      return url.contains('?') ? '$url&ts=$ts' : '$url?ts=$ts';
+    }
+
     final profileAsync = ref.watch(userProfileStreamProvider);
 
     return Scaffold(
@@ -298,6 +398,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       body: profileAsync.when(
         data: (profile) {
           if (profile != null) {
+            debugPrint('=== build: profile loaded from stream ===');
+            debugPrint('  profile.avatarPhotoUrl: ${profile.avatarPhotoUrl}');
+            debugPrint('  _avatarPhotoUrl (state): $_avatarPhotoUrl');
+            debugPrint('  _selectedImageBytes: ${_selectedImageBytes != null ? "exists" : "null"}');
+            
             _displayNameController.text = _displayNameController.text.isEmpty
                 ? profile.displayName
                 : _displayNameController.text;
@@ -312,7 +417,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 : _bioController.text;
             _preferredLanguage = profile.preferredLanguage;
             _experienceLevel = profile.experienceLevel;
-            _avatarPhotoUrl = profile.avatarPhotoUrl;
+            _avatarPhotoUrl ??= profile.avatarPhotoUrl;
           }
 
           return SafeArea(
@@ -327,22 +432,45 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     Center(
                       child: Stack(
                         children: [
-                          CircleAvatar(
-                            radius: 60,
-                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                            backgroundImage: _selectedImageBytes != null
-                                ? MemoryImage(_selectedImageBytes!)
-                                : (_avatarPhotoUrl != null
-                                      ? NetworkImage(_avatarPhotoUrl!)
-                                      : null) as ImageProvider?,
-                            child: (_selectedImageBytes == null && _avatarPhotoUrl == null)
-                                ? Icon(
-                                    Icons.person_rounded,
-                                    size: 60,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  )
-                                : null,
-                          ),
+                          _selectedImageBytes != null
+                              ? CircleAvatar(
+                                  radius: 60,
+                                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                                  backgroundImage: MemoryImage(_selectedImageBytes!),
+                                )
+                              : _avatarPhotoUrl != null
+                                  ? ClipOval(
+                                      child: Image.network(
+                                        _buildAvatarUrl(_avatarPhotoUrl!),
+                                        width: 120,
+                                        height: 120,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) {
+                                          debugPrint('=== Edit profile avatar load ERROR ===');
+                                          debugPrint('  url: ${_buildAvatarUrl(_avatarPhotoUrl!)}');
+                                          debugPrint('  error: $error');
+                                          return Container(
+                                            width: 120,
+                                            height: 120,
+                                            color: theme.colorScheme.surfaceContainerHighest,
+                                            child: Icon(
+                                              Icons.person_rounded,
+                                              size: 60,
+                                              color: theme.colorScheme.onSurfaceVariant,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    )
+                                  : CircleAvatar(
+                                      radius: 60,
+                                      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                                      child: Icon(
+                                        Icons.person_rounded,
+                                        size: 60,
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
                           Positioned(
                             bottom: 0,
                             right: 0,

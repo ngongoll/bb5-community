@@ -76,9 +76,24 @@ class UserProfileRepository {
       throw ArgumentError('Display name is already taken.');
     }
 
-    await _usersRef
-        .doc(profile.uid)
-        .set(profile.toJson(), SetOptions(merge: true));
+    // ignore: avoid_print
+    print('Saving profile for user: ${profile.uid}');
+    // ignore: avoid_print
+    print('Profile data: ${profile.toJson()}');
+
+    try {
+      await _usersRef
+          .doc(profile.uid)
+          .set(profile.toJson(), SetOptions(merge: true));
+      // ignore: avoid_print
+      print('Profile saved successfully');
+    } catch (error, stackTrace) {
+      // ignore: avoid_print
+      print('Profile save error: $error');
+      // ignore: avoid_print
+      print('Stack trace: $stackTrace');
+      rethrow;
+    }
   }
 
   Future<void> updateProfile(UserProfile profile) async {
@@ -95,8 +110,23 @@ class UserProfileRepository {
       throw ArgumentError('Display name is already taken.');
     }
 
-    await _usersRef
-        .doc(nextProfile.uid)
-        .set(nextProfile.toJson(), SetOptions(merge: true));
+    // ignore: avoid_print
+    print('Updating profile for user: ${nextProfile.uid}');
+    // ignore: avoid_print
+    print('Profile data: ${nextProfile.toJson()}');
+
+    try {
+      await _usersRef
+          .doc(nextProfile.uid)
+          .set(nextProfile.toJson(), SetOptions(merge: true));
+      // ignore: avoid_print
+      print('Profile updated successfully');
+    } catch (error, stackTrace) {
+      // ignore: avoid_print
+      print('Profile update error: $error');
+      // ignore: avoid_print
+      print('Stack trace: $stackTrace');
+      rethrow;
+    }
   }
 }

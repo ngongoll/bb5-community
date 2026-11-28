@@ -30,6 +30,11 @@ class ProfileScreen extends ConsumerWidget {
     final currentUser = FirebaseAuth.instance.currentUser;
     final profileAsync = ref.watch(userProfileStreamProvider);
 
+    String _buildAvatarUrl(String url) {
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      return url.contains('?') ? '$url&ts=$ts' : '$url?ts=$ts';
+    }
+
     // Show loading state while checking auth
     if (currentUser == null) {
       return SafeArea(
@@ -48,6 +53,10 @@ class ProfileScreen extends ConsumerWidget {
           Expanded(
             child: profileAsync.when(
               data: (profile) {
+                debugPrint('=== ProfileScreen build: profile loaded ===');
+                debugPrint('  profile: ${profile != null ? "exists" : "null"}');
+                debugPrint('  profile.avatarPhotoUrl: ${profile?.avatarPhotoUrl}');
+                
                 if (profile == null) {
                   return Center(
                     child: Padding(
@@ -73,22 +82,47 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     // Avatar
                     Center(
-                      child: CircleAvatar(
-                        radius: 60,
-                        backgroundColor:
-                            Theme.of(context).colorScheme.surfaceContainerHighest,
-                        backgroundImage: profile.avatarPhotoUrl != null
-                            ? NetworkImage(profile.avatarPhotoUrl!)
-                            : null,
-                        child: profile.avatarPhotoUrl == null
-                            ? Icon(
+                      child: profile.avatarPhotoUrl != null
+                          ? ClipOval(
+                              child: Image.network(
+                                _buildAvatarUrl(profile.avatarPhotoUrl!),
+                                width: 120,
+                                height: 120,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  debugPrint('=== ProfileScreen avatar load ERROR ===');
+                                  debugPrint('  url: ${_buildAvatarUrl(profile.avatarPhotoUrl!)}');
+                                  debugPrint('  error: $error');
+                                  return Container(
+                                    width: 120,
+                                    height: 120,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    child: Icon(
+                                      Icons.person_rounded,
+                                      size: 60,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  );
+                                },
+                              ),
+                            )
+                          : CircleAvatar(
+                              radius: 60,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              child: Icon(
                                 Icons.person_rounded,
                                 size: 60,
-                                color:
-                                    Theme.of(context).colorScheme.onSurfaceVariant,
-                              )
-                            : null,
-                      ),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
                     ),
                     const SizedBox(height: 16),
                     Card(
