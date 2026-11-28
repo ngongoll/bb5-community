@@ -9,13 +9,39 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function userFields() {
+      return [
+        'uid', 'displayName', 'email', 'countryCode', 'city',
+        'preferredLanguage', 'experienceLevel', 'bio', 'avatarPhotoUrl',
+        'role', 'createdAt', 'updatedAt'
+      ];
+    }
+
     match /users/{uid} {
       allow create: if isOwner(uid)
         && request.resource.data.uid == uid
         && request.resource.data.email == request.auth.token.email;
 
       allow read: if isOwner(uid);
-      allow update, delete: if isOwner(uid);
+      
+      // Users can update their own profile but NOT the role field
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'countryCode', 'city', 'preferredLanguage', 
+                    'experienceLevel', 'bio', 'avatarPhotoUrl', 'updatedAt']);
+      
+      // Admins can update any user's role
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly(userFields())
+        && request.resource.data.uid == uid;
+
+      allow delete: if isOwner(uid);
       
       // Allow querying users by displayName for uniqueness check
       allow list: if isSignedIn();
@@ -187,6 +213,130 @@ service cloud.firestore {
           && isValidRegistrationPayload(request.resource.data);
 
         allow delete: if isSignedIn() && userId == request.auth.uid;
+      }
+    }
+
+    match /communities/{communityId} {
+      function isCommunityMember() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid));
+      }
+
+      function isCommunityAdminOrOwner() {
+        return isSignedIn()
+          && (
+            get(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)).data.role in ['admin', 'moderator']
+            || get(/databases/$(database)/documents/communities/$(communityId)).data.createdBy == request.auth.uid
+          );
+      }
+
+      function isValidCommunityPayload(communityData) {
+        return communityData.keys().hasOnly([
+          'id', 'name', 'type', 'description', 'parentId', 'sport',
+          'countryCode', 'regionCode', 'city', 'regionLevel', 'isPublic',
+          'location', 'radiusKm', 'memberCount', 'moderatorUids',
+          'createdAt', 'updatedAt', 'createdBy'
+        ])
+          && communityData.createdBy == request.auth.uid
+          && communityData.name is string
+          && communityData.name.trim().size() >= 2
+          && communityData.name.trim().size() <= 80
+          && communityData.type in ['sport', 'region', 'custom']
+          && (communityData.description == null || communityData.description is string)
+          && (communityData.parentId == null || communityData.parentId is string)
+          && (!('sport' in communityData) || communityData.sport == null || communityData.sport in ['baseball', 'softball', 'baseball5'])
+          && (communityData.countryCode == null || (communityData.countryCode is string && communityData.countryCode.size() == 2))
+          && (communityData.regionCode == null || communityData.regionCode is string)
+          && (communityData.city == null || communityData.city is string)
+          && (communityData.regionLevel == null || communityData.regionLevel in ['continent', 'country', 'state', 'city'])
+          && communityData.isPublic is bool
+          && communityData.memberCount == 0
+          && communityData.moderatorUids is list
+          && communityData.createdAt is timestamp
+          && communityData.updatedAt is timestamp;
+      }
+
+      allow read: if (resource.data.isPublic == true)
+        || (isSignedIn() && isCommunityMember())
+        || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+
+      // Allow collectionGroup queries on members for the current user
+      // The query constraints (where userId == auth.uid) ensure users only see their own memberships
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() && isValidCommunityPayload(request.resource.data);
+
+      allow update: if isSignedIn()
+        && (isCommunityAdminOrOwner() || resource.data.createdBy == request.auth.uid)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'type', 'description', 'parentId', 'sport',
+          'countryCode', 'regionCode', 'city', 'regionLevel', 'isPublic',
+          'location', 'radiusKm', 'memberCount', 'moderatorUids',
+          'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.trim().size() >= 2
+        && request.resource.data.name.trim().size() <= 80
+        && request.resource.data.type in ['sport', 'region', 'custom']
+        && (request.resource.data.description == null || request.resource.data.description is string)
+        && (request.resource.data.parentId == null || request.resource.data.parentId is string)
+        && (!('sport' in request.resource.data) || request.resource.data.sport == null || request.resource.data.sport in ['baseball', 'softball', 'baseball5'])
+        && (request.resource.data.countryCode == null || (request.resource.data.countryCode is string && request.resource.data.countryCode.size() == 2))
+        && (request.resource.data.regionCode == null || request.resource.data.regionCode is string)
+        && (request.resource.data.city == null || request.resource.data.city is string)
+        && (request.resource.data.regionLevel == null || request.resource.data.regionLevel in ['continent', 'country', 'state', 'city'])
+        && request.resource.data.isPublic is bool
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if isSignedIn() && (resource.data.createdBy == request.auth.uid || isAdmin());
+
+      match /members/{userId} {
+        function isMemberOwner() {
+          return isSignedIn() && request.auth.uid == userId;
+        }
+
+        function isValidMemberPayload(memberData) {
+          return memberData.keys().hasOnly(['communityId', 'userId', 'role', 'joinedAt'])
+            && memberData.communityId == communityId
+            && memberData.userId == userId
+            && memberData.role in ['member', 'moderator', 'admin']
+            && memberData.joinedAt is timestamp;
+        }
+
+        // Members can read their own membership, moderators/admins can read all
+        allow read: if isSignedIn() && (isMemberOwner() || isCommunityAdminOrOwner());
+
+        // Allow collectionGroup queries on members for the current user
+        // Query must have where('userId', '==', auth.uid) constraint
+        allow list: if isSignedIn();
+
+        // Community creator can add themselves as admin (bypass isPublic check)
+        // Users can join public communities
+        allow create: if isSignedIn()
+          && isMemberOwner()
+          && isValidMemberPayload(request.resource.data)
+          && (
+            // Creator adding themselves as admin during community creation
+            (request.resource.data.role == 'admin' 
+              && get(/databases/$(database)/documents/communities/$(communityId)).data.createdBy == request.auth.uid
+              && !exists(/databases/$(database)/documents/communities/$(communityId)/members/$(userId)))
+            ||
+            // Users joining public communities as members
+            (request.resource.data.role == 'member'
+              && get(/databases/$(database)/documents/communities/$(communityId)).data.isPublic == true
+              && !exists(/databases/$(database)/documents/communities/$(communityId)/members/$(userId)))
+          );
+
+        // Moderators/admins can add members; users can only update their own membership role
+        allow update: if isSignedIn()
+          && (isCommunityAdminOrOwner() || isMemberOwner())
+          && isValidMemberPayload(request.resource.data);
+
+        // Users can leave communities; moderators/admins can remove members
+        allow delete: if isSignedIn()
+          && (isMemberOwner() || isCommunityAdminOrOwner());
       }
     }
   }

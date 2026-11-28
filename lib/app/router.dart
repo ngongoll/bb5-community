@@ -6,10 +6,13 @@ import '../features/activities/presentation/activity_detail_screen.dart';
 import '../features/activities/presentation/activities_screen.dart';
 import '../features/activities/presentation/create_activity_screen.dart';
 import '../features/auth/data/auth_providers.dart';
+import '../features/auth/presentation/admin_management_screen.dart';
 import '../features/auth/presentation/edit_profile_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
+import '../features/community/presentation/communities_screen.dart';
+import '../features/community/presentation/create_community_screen.dart';
 import '../features/community/presentation/community_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/learning/presentation/learning_screen.dart';
@@ -98,6 +101,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/communities',
+                builder: (context, state) => const CommunitiesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/teams',
                 builder: (context, state) => const TeamsScreen(),
               ),
@@ -130,8 +141,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const CommunityScreen(),
       ),
       GoRoute(
+        path: '/communities',
+        builder: (context, state) => const CommunitiesScreen(),
+      ),
+      GoRoute(
+        path: '/communities/create',
+        builder: (context, state) => const CreateCommunityScreen(),
+      ),
+      GoRoute(
+        path: '/communities/:communityId/edit',
+        builder: (context, state) {
+          final communityId = state.pathParameters['communityId'];
+          return CreateCommunityScreen(communityId: communityId);
+        },
+      ),
+      GoRoute(
         path: '/learning',
         builder: (context, state) => const LearningScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminManagementScreen(),
       ),
     ],
     errorBuilder: (context, state) {

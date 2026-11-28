@@ -1,5 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+enum UserRole {
+  user,
+  teamAdmin,
+  communityAdmin,
+  admin,
+}
+
 class UserProfile {
   const UserProfile({
     required this.uid,
@@ -11,6 +18,7 @@ class UserProfile {
     this.experienceLevel = 'beginner',
     this.bio,
     this.avatarPhotoUrl,
+    this.role = UserRole.user,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -24,6 +32,7 @@ class UserProfile {
   final String experienceLevel;
   final String? bio;
   final String? avatarPhotoUrl;
+  final UserRole role;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -52,6 +61,7 @@ class UserProfile {
       experienceLevel: 'beginner',
       bio: null,
       avatarPhotoUrl: null,
+      role: UserRole.user,
       createdAt: now,
       updatedAt: now,
     );
@@ -71,6 +81,7 @@ class UserProfile {
       experienceLevel: json['experienceLevel'] as String? ?? 'beginner',
       bio: json['bio'] as String?,
       avatarPhotoUrl: json['avatarPhotoUrl'] as String?,
+      role: UserRole.values.byName(json['role'] as String? ?? 'user'),
       createdAt: createdAtValue is DateTime
           ? createdAtValue
           : (createdAtValue is Timestamp
@@ -95,6 +106,7 @@ class UserProfile {
       'experienceLevel': experienceLevel,
       'bio': bio,
       'avatarPhotoUrl': avatarPhotoUrl,
+      'role': role.name,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -110,6 +122,7 @@ class UserProfile {
     String? experienceLevel,
     String? bio,
     String? avatarPhotoUrl,
+    UserRole? role,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -123,6 +136,7 @@ class UserProfile {
       experienceLevel: experienceLevel ?? this.experienceLevel,
       bio: bio ?? this.bio,
       avatarPhotoUrl: avatarPhotoUrl ?? this.avatarPhotoUrl,
+      role: role ?? this.role,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -167,4 +181,10 @@ class UserProfile {
       throw ArgumentError('Bio must not exceed 300 characters.');
     }
   }
+
+  bool get isAdmin => role == UserRole.admin;
+  bool get isCommunityAdmin => role == UserRole.communityAdmin;
+  bool get isTeamAdmin => role == UserRole.teamAdmin;
+  bool get isAtLeastTeamAdmin => role.index >= UserRole.teamAdmin.index;
+  bool get isAtLeastCommunityAdmin => role.index >= UserRole.communityAdmin.index;
 }

@@ -152,6 +152,12 @@ abstract class AppLocalizations {
   /// **'Discover'**
   String get discover;
 
+  /// No description provided for @communities.
+  ///
+  /// In en, this message translates to:
+  /// **'Communities'**
+  String get communities;
+
   /// No description provided for @notifications.
   ///
   /// In en, this message translates to:
@@ -1003,6 +1009,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log out'**
   String get logoutAction;
+
+  /// No description provided for @communitiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Communities'**
+  String get communitiesTitle;
+
+  /// No description provided for @createCommunityAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create community'**
+  String get createCommunityAction;
+
+  /// No description provided for @join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get join;
+
+  /// No description provided for @leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave;
+
+  /// No description provided for @joinedCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get joinedCommunity;
+
+  /// No description provided for @leftCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get leftCommunity;
+
+  /// No description provided for @joinCommunityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to join community'**
+  String get joinCommunityError;
+
+  /// No description provided for @leaveCommunityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to leave community'**
+  String get leaveCommunityError;
+
+  /// No description provided for @leaveCommunityConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave community?'**
+  String get leaveCommunityConfirm;
+
+  /// No description provided for @leaveCommunityConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to leave {communityName}?'**
+  String leaveCommunityConfirmMessage(Object communityName);
+
+  /// No description provided for @communitiesEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'No communities yet. Create or join one!'**
+  String get communitiesEmptyState;
+
+  /// No description provided for @members.
+  ///
+  /// In en, this message translates to:
+  /// **'members'**
+  String get members;
+
+  /// No description provided for @communityTypeSport.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get communityTypeSport;
+
+  /// No description provided for @communityTypeRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get communityTypeRegion;
+
+  /// No description provided for @communityTypeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get communityTypeCustom;
+
+  /// No description provided for @communityNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Community name'**
+  String get communityNameLabel;
+
+  /// No description provided for @communityDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get communityDescriptionLabel;
+
+  /// No description provided for @communityTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get communityTypeLabel;
+
+  /// No description provided for @communitySportLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get communitySportLabel;
+
+  /// No description provided for @communityRegionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get communityRegionLabel;
+
+  /// No description provided for @communityCountryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get communityCountryLabel;
+
+  /// No description provided for @communityCityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get communityCityLabel;
+
+  /// No description provided for @communityIsPublicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Public community'**
+  String get communityIsPublicLabel;
+
+  /// No description provided for @communityCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get communityCreateAction;
+
+  /// No description provided for @communityCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Community created'**
+  String get communityCreated;
+
+  /// No description provided for @communityCreateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create community'**
+  String get communityCreateError;
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get requiredField;
+
+  /// No description provided for @nameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Name must be at least 3 characters'**
+  String get nameTooShort;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search...'**
+  String get searchHint;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @roleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get roleLabel;
+
+  /// No description provided for @roleUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get roleUser;
+
+  /// No description provided for @roleTeamAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Admin'**
+  String get roleTeamAdmin;
+
+  /// No description provided for @roleCommunityAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Community Admin'**
+  String get roleCommunityAdmin;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get roleAdmin;
+
+  /// No description provided for @userRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'User Role'**
+  String get userRoleLabel;
+
+  /// No description provided for @assignRoleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign role'**
+  String get assignRoleAction;
+
+  /// No description provided for @roleUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Role updated'**
+  String get roleUpdated;
+
+  /// No description provided for @roleUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update role'**
+  String get roleUpdateError;
+
+  /// No description provided for @insufficientPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient permissions'**
+  String get insufficientPermissions;
+
+  /// No description provided for @adminManagementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Management'**
+  String get adminManagementTitle;
+
+  /// No description provided for @noUsersWithRole.
+  ///
+  /// In en, this message translates to:
+  /// **'No users with role'**
+  String get noUsersWithRole;
+
+  /// No description provided for @editAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editAction;
+
+  /// No description provided for @communityUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Community updated'**
+  String get communityUpdated;
 }
 
 class _AppLocalizationsDelegate

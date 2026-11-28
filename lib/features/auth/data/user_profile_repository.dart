@@ -129,4 +129,28 @@ class UserProfileRepository {
       rethrow;
     }
   }
+
+  /// Updates a user's role. Only callable by admins (enforced by Security Rules).
+  Future<void> updateUserRole(String targetUid, UserRole role) async {
+    if (Firebase.apps.isEmpty) {
+      throw StateError('Firebase is not initialized for this platform.');
+    }
+
+    await _usersRef.doc(targetUid).update({
+      'role': role.name,
+      'updatedAt': DateTime.now().toUtc(),
+    });
+  }
+
+  /// Fetches all users with a specific role. Admin only.
+  Future<List<UserProfile>> fetchUsersByRole(UserRole role) async {
+    if (Firebase.apps.isEmpty) {
+      throw StateError('Firebase is not initialized for this platform.');
+    }
+
+    final query = await _usersRef.where('role', isEqualTo: role.name).get();
+    return query.docs
+        .map((doc) => UserProfile.fromJson({...doc.data(), 'uid': doc.id}))
+        .toList();
+  }
 }

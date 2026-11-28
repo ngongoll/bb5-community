@@ -39,6 +39,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get discover => 'Entdecken';
 
   @override
+  String get communities => 'Communitys';
+
+  @override
   String get notifications => 'Benachrichtigungen';
 
   @override
@@ -502,4 +505,139 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get logoutAction => 'Abmelden';
+
+  @override
+  String get communitiesTitle => 'Communitys';
+
+  @override
+  String get createCommunityAction => 'Community erstellen';
+
+  @override
+  String get join => 'Beitreten';
+
+  @override
+  String get leave => 'Verlassen';
+
+  @override
+  String get joinedCommunity => 'Beigetreten';
+
+  @override
+  String get leftCommunity => 'Verlassen';
+
+  @override
+  String get joinCommunityError => 'Beitritt fehlgeschlagen';
+
+  @override
+  String get leaveCommunityError => 'Verlassen fehlgeschlagen';
+
+  @override
+  String get leaveCommunityConfirm => 'Community verlassen?';
+
+  @override
+  String leaveCommunityConfirmMessage(Object communityName) {
+    return 'Möchtest du $communityName wirklich verlassen?';
+  }
+
+  @override
+  String get communitiesEmptyState =>
+      'Noch keine Communitys. Erstelle eine oder trete einer bei!';
+
+  @override
+  String get members => 'Mitglieder';
+
+  @override
+  String get communityTypeSport => 'Sport';
+
+  @override
+  String get communityTypeRegion => 'Region';
+
+  @override
+  String get communityTypeCustom => 'Custom';
+
+  @override
+  String get communityNameLabel => 'Community-Name';
+
+  @override
+  String get communityDescriptionLabel => 'Beschreibung';
+
+  @override
+  String get communityTypeLabel => 'Typ';
+
+  @override
+  String get communitySportLabel => 'Sportart';
+
+  @override
+  String get communityRegionLabel => 'Region';
+
+  @override
+  String get communityCountryLabel => 'Land';
+
+  @override
+  String get communityCityLabel => 'Stadt';
+
+  @override
+  String get communityIsPublicLabel => 'Öffentliche Community';
+
+  @override
+  String get communityCreateAction => 'Erstellen';
+
+  @override
+  String get communityCreated => 'Community erstellt';
+
+  @override
+  String get communityCreateError => 'Community konnte nicht erstellt werden';
+
+  @override
+  String get requiredField => 'Dieses Feld ist erforderlich';
+
+  @override
+  String get nameTooShort => 'Name muss mindestens 3 Zeichen lang sein';
+
+  @override
+  String get searchHint => 'Suchen...';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get roleLabel => 'Rolle';
+
+  @override
+  String get roleUser => 'Benutzer';
+
+  @override
+  String get roleTeamAdmin => 'Team-Admin';
+
+  @override
+  String get roleCommunityAdmin => 'Community-Admin';
+
+  @override
+  String get roleAdmin => 'Admin';
+
+  @override
+  String get userRoleLabel => 'Benutzerrolle';
+
+  @override
+  String get assignRoleAction => 'Rolle zuweisen';
+
+  @override
+  String get roleUpdated => 'Rolle aktualisiert';
+
+  @override
+  String get roleUpdateError => 'Rolle konnte nicht aktualisiert werden';
+
+  @override
+  String get insufficientPermissions => 'Unzureichende Berechtigungen';
+
+  @override
+  String get adminManagementTitle => 'Admin-Verwaltung';
+
+  @override
+  String get noUsersWithRole => 'Keine Benutzer mit Rolle';
+
+  @override
+  String get editAction => 'Bearbeiten';
+
+  @override
+  String get communityUpdated => 'Community aktualisiert';
 }

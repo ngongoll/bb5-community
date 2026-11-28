@@ -9,6 +9,21 @@ import '../../../app/app_locale_provider.dart';
 import '../data/auth_providers.dart';
 import '../domain/user_profile.dart';
 
+extension UserRoleLocalization on UserRole {
+  String localizedName(AppLocalizations l10n) {
+    switch (this) {
+      case UserRole.user:
+        return l10n.roleUser;
+      case UserRole.teamAdmin:
+        return l10n.roleTeamAdmin;
+      case UserRole.communityAdmin:
+        return l10n.roleCommunityAdmin;
+      case UserRole.admin:
+        return l10n.roleAdmin;
+    }
+  }
+}
+
 final userProfileStreamProvider = StreamProvider.autoDispose<UserProfile?>((
   ref,
 ) {
@@ -164,16 +179,20 @@ class ProfileScreen extends ConsumerWidget {
                               label: l10n.languageLabel,
                               value: profile.preferredLanguage.toUpperCase(),
                             ),
-                            _InfoRow(
-                              label: l10n.experienceLabel,
-                              value: profile.experienceLevel,
-                            ),
-                            _InfoRow(
-                                label: l10n.bioLabel, value: profile.bio ?? '—'),
-                          ],
+_InfoRow(
+                                label: l10n.experienceLabel,
+                                value: profile.experienceLevel,
+                              ),
+                              _InfoRow(
+                                  label: l10n.bioLabel, value: profile.bio ?? '—'),
+                              _InfoRow(
+                                label: l10n.roleLabel,
+                                value: profile.role.localizedName(l10n),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                     const SizedBox(height: 16),
                     Card(
                       child: Padding(

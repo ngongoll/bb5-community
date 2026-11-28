@@ -88,9 +88,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 displayName: _displayNameController.text.trim(),
                 email: user.email ?? '',
                 countryCode:
-                    _countryCodeController.text.trim().toUpperCase().isEmpty
+                    _selectedCountryCode?.trim().toUpperCase().isEmpty ?? true
                         ? null
-                        : _countryCodeController.text.trim().toUpperCase(),
+                        : _selectedCountryCode!.trim().toUpperCase(),
                 city: _cityController.text.trim().isEmpty
                     ? null
                     : _cityController.text.trim(),
@@ -415,11 +415,18 @@ Future<void> _uploadAvatar() async {
                 ? profile.displayName
                 : _displayNameController.text;
             _countryCodeController.text = _countryCodeController.text.isEmpty
-                ? (profile.countryCode ?? '')
+                ? (profile.countryCode != null 
+                    ? CountryService().getLocalizedName(
+                        profile.countryCode!,
+                        Localizations.localeOf(context).languageCode,
+                      )
+                    : '')
                 : _countryCodeController.text;
+            _selectedCountryCode ??= profile.countryCode;
             _cityController.text = _cityController.text.isEmpty
                 ? (profile.city ?? '')
                 : _cityController.text;
+            _selectedCity ??= profile.city;
             _bioController.text = _bioController.text.isEmpty
                 ? (profile.bio ?? '')
                 : _bioController.text;

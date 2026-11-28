@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../auth/domain/user_profile.dart';
 import '../data/team_repository.dart';
 import '../domain/team.dart';
 
@@ -60,8 +61,13 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
     return null;
   }
 
-  Widget _buildCreateTeamButton({bool fullWidth = false}) {
+  Widget _buildCreateTeamButton({bool fullWidth = false, UserProfile? currentProfile}) {
     final l10n = AppLocalizations.of(context)!;
+    final canCreateTeam = currentProfile?.isAtLeastTeamAdmin == true;
+
+    if (!canCreateTeam) {
+      return const SizedBox.shrink();
+    }
 
     final button = FilledButton.icon(
       onPressed: () {
@@ -87,6 +93,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
     BuildContext context,
     AppLocalizations l10n,
     bool compact,
+    UserProfile? currentProfile,
   ) {
     final title = Text(
       l10n.teams,
@@ -105,7 +112,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
           const SizedBox(height: 8),
           description,
           const SizedBox(height: 16),
-          _buildCreateTeamButton(fullWidth: true),
+          _buildCreateTeamButton(fullWidth: true, currentProfile: currentProfile),
         ],
       );
     }
@@ -120,7 +127,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
           ),
         ),
         const SizedBox(width: 16),
-        _buildCreateTeamButton(),
+        _buildCreateTeamButton(currentProfile: currentProfile),
       ],
     );
   }
@@ -129,6 +136,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
     BuildContext context,
     AppLocalizations l10n,
     User? currentUser,
+    UserProfile? currentProfile,
   ) {
     final theme = Theme.of(context);
 
@@ -233,11 +241,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                     children: [
                       Text(l10n.myTeamsEmptyState),
                       const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () => context.push('/teams/create'),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(l10n.createYourFirstTeamAction),
-                      ),
+                      _buildCreateTeamButton(currentProfile: currentProfile),
                     ],
                   )
                 else
@@ -483,6 +487,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
       data: (user) => user,
       orElse: () => FirebaseAuth.instance.currentUser,
     );
+    final profileAsync = ref.watch(userProfileStreamProvider);
 
     if (_searchController.text != _searchQuery) {
       _searchController.value = TextEditingValue(
@@ -508,15 +513,28 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 560;
 
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              _buildHeader(context, l10n, compact),
-              const SizedBox(height: 24),
-              _buildMyTeamsSection(context, l10n, currentUser),
-              const SizedBox(height: 24),
-              _buildPublicTeamsSection(context, l10n),
-            ],
+          return profileAsync.when(
+            data: (currentProfile) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                _buildHeader(context, l10n, compact, currentProfile),
+                const SizedBox(height: 24),
+                _buildMyTeamsSection(context, l10n, currentUser, currentProfile),
+                const SizedBox(height: 24),
+                _buildPublicTeamsSection(context, l10n),
+              ],
+            ),
+            error: (_, __) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                _buildHeader(context, l10n, compact, null),
+                const SizedBox(height: 24),
+                _buildMyTeamsSection(context, l10n, currentUser, null),
+                const SizedBox(height: 24),
+                _buildPublicTeamsSection(context, l10n),
+              ],
+            ),
+            loading: () => const Center(child: CircularProgressIndicator()),
           );
         },
       ),

@@ -60,6 +60,15 @@ void main() {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  path: '/communities',
+                  builder: (context, state) =>
+                      const Scaffold(body: Center(child: Text('Communities Screen'))),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
                   path: '/teams',
                   builder: (context, state) =>
                       const Scaffold(body: Center(child: Text('Teams Screen'))),

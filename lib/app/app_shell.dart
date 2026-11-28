@@ -21,8 +21,13 @@ class AppShell extends StatelessWidget {
         route: '/discover',
       ),
       _AppNavItem(
-        label: l10n.teams,
+        label: l10n.communities,
         icon: Icons.groups_rounded,
+        route: '/communities',
+      ),
+      _AppNavItem(
+        label: l10n.teams,
+        icon: Icons.sports_baseball_rounded,
         route: '/teams',
       ),
       _AppNavItem(
@@ -57,7 +62,7 @@ class AppShell extends StatelessWidget {
         ),
         IconButton(
           tooltip: l10n.profileTitle,
-          onPressed: () => navigationShell.goBranch(4),
+          onPressed: () => navigationShell.goBranch(5),
           icon: const Icon(Icons.account_circle_rounded),
         ),
       ],
