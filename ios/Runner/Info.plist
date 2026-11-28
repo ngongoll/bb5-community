@@ -66,8 +66,8 @@
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
-<key>UIStatusBarHidden</key>
- 		<false/>
+		<key>UIStatusBarHidden</key>
+		<false/>
 		<key>NSCameraUsageDescription</key>
 		<string>Diese App benötigt Zugriff auf die Kamera, um Profilbilder aufzunehmen.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
@@ -85,5 +85,5 @@
 				</array>
 			</dict>
 		</array>
- 	</dict>
+	</dict>
 </plist>

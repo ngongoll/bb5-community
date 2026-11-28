@@ -3,7 +3,7 @@
     "short_name": "Diamond",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#3D3935",
+    "background_color": "#23c360",
     "theme_color": "#FFDA00",
     "description": "A new Flutter project.",
     "orientation": "portrait-primary",
