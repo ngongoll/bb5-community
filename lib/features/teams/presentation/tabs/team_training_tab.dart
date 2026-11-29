@@ -50,10 +50,10 @@ class _TeamTrainingTabState extends ConsumerState<TeamTrainingTab> {
               Text(l10n.teamTrainingTitle, style: theme.textTheme.titleLarge),
               const Spacer(),
               if (widget.canManageTrainings)
-                FilledButton.icon(
+                IconButton(
                   onPressed: widget.onAddTraining,
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.teamTrainingAddAction),
+                  tooltip: l10n.teamTrainingAddAction,
                 ),
             ],
           ),

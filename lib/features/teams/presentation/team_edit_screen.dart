@@ -652,10 +652,10 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            Tab(text: l10n.teamTabInfo),
-            Tab(text: l10n.teamTabTraining),
-            Tab(text: l10n.teamTabMembers),
-            Tab(text: l10n.teamTabMessages),
+                Tab(icon: const Icon(Icons.info_outline)),
+                Tab(icon: const Icon(Icons.calendar_month)),
+                Tab(icon: const Icon(Icons.group)),
+                Tab(icon: const Icon(Icons.chat_bubble_outline)),
           ],
         ),
       ),
