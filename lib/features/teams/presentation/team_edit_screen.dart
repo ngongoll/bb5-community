@@ -67,6 +67,16 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
     super.dispose();
   }
 
+  /// Controller erst nach der Dialog-Schliessanimation freigeben. Direkt nach
+  /// `await showDialog` ist der Dialog noch im Widget-Tree und nutzt sie noch.
+  void _disposeLater(List<TextEditingController> controllers) {
+    Future<void>.delayed(const Duration(milliseconds: 500), () {
+      for (final c in controllers) {
+        c.dispose();
+      }
+    });
+  }
+
   // --- Laden --------------------------------------------------------------------
 
   String _fallbackDisplayName(User user) {
@@ -349,8 +359,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
       ),
     );
 
-    locationController.dispose();
-    notesController.dispose();
+    _disposeLater([locationController, notesController]);
     if (result == null || !mounted) return;
 
     final repository = ref.read(teamRepositoryProvider);
@@ -428,7 +437,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
         ),
       ),
     );
-    emailController.dispose();
+    _disposeLater([emailController]);
     if (result == null || !mounted) return;
 
     final repository = ref.read(teamRepositoryProvider);
@@ -553,7 +562,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
         ],
       ),
     );
-    controller.dispose();
+    _disposeLater([controller]);
     if (content == null || content == message.content || !mounted) return;
 
     await _run(
