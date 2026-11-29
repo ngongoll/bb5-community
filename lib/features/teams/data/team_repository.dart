@@ -156,6 +156,8 @@ class TeamRepository {
   Future<Team> createTeam({
     required String ownerUid,
     required Team team,
+    String? ownerDisplayName,
+    String? ownerEmail,
   }) async {
     if (Firebase.apps.isEmpty) {
       throw StateError('Firebase is not initialized for this platform.');
@@ -212,6 +214,21 @@ class TeamRepository {
       );
       Error.throwWithStackTrace(error, stackTrace);
     }
+
+    // Add creator as admin member
+    final now = DateTime.now().toUtc();
+    final member = TeamMember(
+      id: normalizedOwnerUid,
+      teamId: docRef.id,
+      userId: normalizedOwnerUid,
+      displayName: ownerDisplayName?.trim() ?? '',
+      email: ownerEmail?.trim() ?? '',
+      role: TeamMemberRole.admin,
+      avatarPhotoUrl: '',
+      joinedAt: now,
+      updatedAt: now,
+    );
+    await _membersRef(docRef.id).doc(normalizedOwnerUid).set(member.toJson());
 
     return validatedTeam.copyWith(
       id: docRef.id,
@@ -333,6 +350,22 @@ class TeamRepository {
     return team.isPublicAndActive ? team : null;
   }
 
+  Future<Team?> fetchTeamById(String teamId) async {
+    if (Firebase.apps.isEmpty) {
+      return null;
+    }
+
+    final snapshot = await _teamsRef.doc(teamId).get();
+    if (!snapshot.exists) {
+      return null;
+    }
+
+    return Team.fromJson({
+      ...snapshot.data() ?? {},
+      'id': snapshot.id,
+    }, snapshot.id);
+  }
+
   // Training Times
   Stream<List<TrainingTime>> watchTrainingTimes(String teamId) {
     if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
@@ -447,19 +480,30 @@ class TeamRepository {
   }
 
   Future<TeamMember?> fetchMember(String teamId, String userId) async {
+    debugPrint('🔍 [TeamRepository] fetchMember called: teamId=$teamId, userId=$userId');
     if (Firebase.apps.isEmpty || teamId.trim().isEmpty || userId.trim().isEmpty) {
+      debugPrint('🔍 [TeamRepository] fetchMember: empty params, returning null');
       return null;
     }
 
-    final snapshot = await _membersRef(teamId)
-        .where('userId', isEqualTo: userId)
-        .limit(1)
-        .get();
+    try {
+      debugPrint('🔍 [TeamRepository] fetchMember: getting doc...');
+      final doc = await _membersRef(teamId).doc(userId).get();
+      debugPrint('🔍 [TeamRepository] fetchMember: doc exists=${doc.exists}, data=${doc.data()}');
 
-    if (snapshot.docs.isEmpty) return null;
+      if (!doc.exists) {
+        debugPrint('🔍 [TeamRepository] fetchMember: document does not exist');
+        return null;
+      }
 
-    final doc = snapshot.docs.first;
-    return TeamMember.fromJson({...doc.data(), 'id': doc.id}, doc.id);
+      final member = TeamMember.fromJson({...doc.data()!, 'id': doc.id}, doc.id);
+      debugPrint('🔍 [TeamRepository] fetchMember: parsed member=${member}');
+      return member;
+    } catch (e, stack) {
+      debugPrint('🔍 [TeamRepository] fetchMember ERROR: $e');
+      debugPrint('🔍 [TeamRepository] Stack: $stack');
+      return null;
+    }
   }
 
   Future<TeamMember> addMember({

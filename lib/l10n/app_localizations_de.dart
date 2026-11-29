@@ -741,6 +741,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get teamMessageEditedLabel => 'bearbeitet';
 
   @override
+  String get teamCityLabel => 'Stadt';
+
+  @override
+  String get teamCountryLabel => 'Land';
+
+  @override
+  String get teamTypeTeam => 'Team';
+
+  @override
+  String get teamTypeClub => 'Verein';
+
+  @override
+  String get teamMessageSendAction => 'Senden';
+
+  @override
   String get cancelAction => 'Abbrechen';
 
   @override

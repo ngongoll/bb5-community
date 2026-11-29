@@ -155,6 +155,26 @@ service cloud.firestore {
 
       // Training Times subcollection
       match /trainingTimes/{trainingTimeId} {
+        function isPublicActiveTeam() {
+          return get(/databases/$(database)/documents/teams/$(teamId)).data.visibility == 'public'
+            && get(/databases/$(database)/documents/teams/$(teamId)).data.status == 'active';
+        }
+
+        function isTeamOwner() {
+          return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.createdBy == request.auth.uid;
+        }
+
+        function isTeamMember() {
+          return isSignedIn()
+            && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid));
+        }
+
+        function isTeamAdminOrCoach() {
+          return isSignedIn()
+            && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid))
+            && get(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid)).data.role in ['admin', 'coach'];
+        }
+
         function isValidTrainingTimePayload(data) {
           return data.keys().hasOnly([
             'teamId',
@@ -180,8 +200,7 @@ service cloud.firestore {
             && data.updatedAt is timestamp;
         }
 
-allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
-      allow list: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+        allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
         allow list: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
 
         allow create: if isSignedIn() && isTeamAdminOrCoach() && isValidTrainingTimePayload(request.resource.data);
@@ -199,6 +218,11 @@ allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
       match /members/{memberId} {
         function isMemberOwner() {
           return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)/members/$(memberId)).data.userId == request.auth.uid;
+        }
+
+        function isQueryForOwnMembership() {
+          return request.query.limit <= 10
+            && request.query.filters.hasOnly([['userId', '==', request.auth.uid]]);
         }
 
         function isValidMemberPayload(data) {
@@ -222,8 +246,12 @@ allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
             && data.updatedAt is timestamp;
         }
 
-        allow read: if isTeamOwner() || isTeamMember();
-        allow list: if isTeamOwner() || isTeamMember();
+        function isOwnMemberDoc() {
+          return isSignedIn() && memberId == request.auth.uid;
+        }
+
+        allow read: if isTeamOwner() || isTeamMember() || isOwnMemberDoc();
+        allow list: if isTeamOwner() || isTeamMember() || isQueryForOwnMembership();
 
         // Team owner can add themselves as admin; admins/coaches can add members
         allow create: if isSignedIn()

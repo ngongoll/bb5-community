@@ -157,7 +157,12 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               teamId: widget.teamId!,
               team: team,
             )
-          : await repository.createTeam(ownerUid: user.uid, team: team);
+          : await repository.createTeam(
+              ownerUid: user.uid,
+              team: team,
+              ownerDisplayName: user.displayName,
+              ownerEmail: user.email,
+            );
 
       if (!mounted) return;
 

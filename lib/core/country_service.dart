@@ -30,7 +30,6 @@ class Country {
   }
 
 factory Country.fromJson(Map<String, dynamic> json) {
-    debugPrint('Parsing country: ${json['name']} - ${json['alpha-2']}');
     return Country(
       nameEn: (json['name'] ?? '') as String,
       nameDe: null,
@@ -55,11 +54,8 @@ class CountryService {
     if (_countries != null) return _countries!;
 
     try {
-      debugPrint('Loading countries from assets...');
       final jsonString = await rootBundle.loadString('assets/json/all.json');
-      debugPrint('Loaded JSON string length: ${jsonString.length}');
       final List<dynamic> jsonList = jsonDecode(jsonString);
-      debugPrint('Parsed JSON list length: ${jsonList.length}');
 
       _countries = jsonList
           .map((json) => Country.fromJson(json))
@@ -71,7 +67,6 @@ class CountryService {
 
       _addGermanNames();
 
-      debugPrint('Loaded ${_countries!.length} countries');
       return _countries!;
     } catch (e, stackTrace) {
       debugPrint('Error loading countries: $e');

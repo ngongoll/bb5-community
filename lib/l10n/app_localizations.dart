@@ -1466,6 +1466,36 @@ abstract class AppLocalizations {
   /// **'edited'**
   String get teamMessageEditedLabel;
 
+  /// No description provided for @teamCityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get teamCityLabel;
+
+  /// No description provided for @teamCountryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get teamCountryLabel;
+
+  /// No description provided for @teamTypeTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get teamTypeTeam;
+
+  /// No description provided for @teamTypeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get teamTypeClub;
+
+  /// No description provided for @teamMessageSendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get teamMessageSendAction;
+
   /// No description provided for @cancelAction.
   ///
   /// In en, this message translates to:
