@@ -57,22 +57,30 @@ class TrainingTime {
     return '$hour:$minute';
   }
 
-  factory TrainingTime.fromJson(Map<String, dynamic> json, String id) {
-    final startTime = json['startTime'] as String? ?? '00:00';
-    final endTime = json['endTime'] as String? ?? '00:00';
+  static TimeOfDay _parseTime(Object? raw) {
+    final parts = (raw is String ? raw : '').split(':');
+    if (parts.length == 2) {
+      final hour = int.tryParse(parts[0]);
+      final minute = int.tryParse(parts[1]);
+      if (hour != null &&
+          minute != null &&
+          hour >= 0 &&
+          hour < 24 &&
+          minute >= 0 &&
+          minute < 60) {
+        return TimeOfDay(hour: hour, minute: minute);
+      }
+    }
+    return const TimeOfDay(hour: 0, minute: 0);
+  }
 
+  factory TrainingTime.fromJson(Map<String, dynamic> json, String id) {
     return TrainingTime(
       id: id,
       teamId: (json['teamId'] as String?)?.trim() ?? '',
-      dayOfWeek: json['dayOfWeek'] as int? ?? 1,
-      startTime: TimeOfDay(
-        hour: int.parse(startTime.split(':')[0]),
-        minute: int.parse(startTime.split(':')[1]),
-      ),
-      endTime: TimeOfDay(
-        hour: int.parse(endTime.split(':')[0]),
-        minute: int.parse(endTime.split(':')[1]),
-      ),
+      dayOfWeek: (json['dayOfWeek'] as num?)?.toInt() ?? 1,
+      startTime: _parseTime(json['startTime']),
+      endTime: _parseTime(json['endTime']),
       location: (json['location'] as String?)?.trim() ?? '',
       notes: (json['notes'] as String?)?.trim() ?? '',
       createdAt: (json['createdAt'] is Timestamp)
@@ -124,7 +132,9 @@ class TrainingTime {
   bool get isValid {
     if (teamId.trim().isEmpty) return false;
     if (dayOfWeek < 1 || dayOfWeek > 7) return false;
-    if (location.trim().isEmpty) return false;
+    final loc = location.trim();
+    if (loc.length < 2 || loc.length > 120) return false; // wie in den Rules
+    if (notes.length > 500) return false;
     return true;
   }
 }

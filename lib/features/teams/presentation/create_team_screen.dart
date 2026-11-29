@@ -35,10 +35,12 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   String _organizationType = Team.supportedOrganizationTypes.first;
   String _visibility = Team.supportedVisibilities.first;
   bool _recruitingEnabled = false;
+  late final Future<List<Country>> _countriesFuture;
 
   @override
   void initState() {
     super.initState();
+    _countriesFuture = CountryService().loadCountries();
     if (widget.isEditing) {
       _isLoadingTeam =
           true; // direkt Spinner zeigen, kein leeres Formular-Flackern
@@ -143,7 +145,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
         organizationType: _organizationType,
         visibility: _visibility,
         recruitingEnabled: _recruitingEnabled,
-        status: 'active',
+        status: _loadedTeam?.status ?? 'active',
         createdBy: user.uid,
         createdAt: _loadedTeam?.createdAt ?? DateTime.now().toUtc(),
         updatedAt: DateTime.now().toUtc(),
@@ -160,7 +162,9 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
           : await repository.createTeam(
               ownerUid: user.uid,
               team: team,
-              ownerDisplayName: user.displayName,
+              ownerDisplayName: (user.displayName?.trim().isNotEmpty ?? false)
+                  ? user.displayName
+                  : user.email?.split('@').first,
               ownerEmail: user.email,
             );
 
@@ -302,7 +306,7 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                     ),
                     const SizedBox(height: 16),
                     FutureBuilder<List<Country>>(
-                      future: CountryService().loadCountries(),
+                      future: _countriesFuture,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
                           return const SizedBox(
@@ -316,9 +320,8 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                         if (!snapshot.hasData || snapshot.data!.isEmpty) {
                           return const Text('No countries found');
                         }
-                        final countries = snapshot.data!;
-                        // Sort by localized name
                         final locale = Localizations.localeOf(context).languageCode;
+                        final countries = [...snapshot.data!];
                         countries.sort((a, b) => a.getLocalizedName(locale)
                             .compareTo(b.getLocalizedName(locale)));
 

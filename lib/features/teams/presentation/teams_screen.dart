@@ -25,6 +25,14 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
   String _cityFilter = '';
   String _countryFilter = '';
 
+  // Streams werden gecacht und nur bei geaenderten Filtern neu erzeugt. Vorher
+  // lieferte jeder build() einen neuen Stream -> neue Firestore-Listener bei
+  // jedem Tastendruck und Spinner-Flackern.
+  Stream<List<Team>>? _publicTeamsStream;
+  String? _publicTeamsKey;
+  Stream<List<Team>>? _myTeamsStream;
+  String? _myTeamsUid;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -34,12 +42,25 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
   }
 
   Stream<List<Team>> _watchPublicTeams() {
-    final repository = ref.read(teamRepositoryProvider);
-    return repository.watchPublicTeams(
-      city: _cityFilter,
-      countryCode: _countryFilter,
-      query: _searchQuery,
-    );
+    final key = '$_cityFilter|$_countryFilter|$_searchQuery';
+    if (_publicTeamsStream == null || _publicTeamsKey != key) {
+      _publicTeamsKey = key;
+      _publicTeamsStream = ref
+          .read(teamRepositoryProvider)
+          .watchPublicTeams(
+            city: _cityFilter,
+            countryCode: _countryFilter,
+            query: _searchQuery,
+          );
+    }
+    return _publicTeamsStream!;
+  }
+
+  void _reloadStreams() {
+    setState(() {
+      _publicTeamsStream = null;
+      _myTeamsStream = null;
+    });
   }
 
   Stream<List<Team>> _watchMyTeams(String? userId) {
@@ -47,8 +68,11 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
       return const Stream<List<Team>>.empty();
     }
 
-    final repository = ref.read(teamRepositoryProvider);
-    return repository.watchMyTeams(userId);
+    if (_myTeamsStream == null || _myTeamsUid != userId) {
+      _myTeamsUid = userId;
+      _myTeamsStream = ref.read(teamRepositoryProvider).watchMyTeams(userId);
+    }
+    return _myTeamsStream!;
   }
 
   Widget _buildCreateTeamButton({bool fullWidth = false, UserProfile? currentProfile}) {
@@ -154,7 +178,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                   Text(l10n.myTeamsLoadError),
                   const SizedBox(height: 12),
                   TextButton.icon(
-                    onPressed: () => setState(() {}),
+                    onPressed: _reloadStreams,
                     icon: const Icon(Icons.refresh_rounded),
                     label: Text(l10n.myTeamsRetryAction),
                   ),
@@ -208,7 +232,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                       ),
                     ),
                     IconButton(
-                      onPressed: () => setState(() {}),
+                      onPressed: _reloadStreams,
                       icon: const Icon(Icons.refresh_rounded),
                       tooltip: l10n.myTeamsRetryAction,
                     ),
@@ -224,7 +248,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                           showOwnerBadge: true,
                           isOdd: i.isOdd,
                           onEdit: () {
-                            context.push('/teams/${teams[i].id}/edit');
+                            context.push('/teams/${teams[i].id}');
                           },
                           onDelete: () async {
                             final currentTeam = teams[i];
@@ -274,6 +298,9 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                                   );
                             } catch (_) {
                               if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.teamUpdateError)),
+                              );
                             }
                           },
                           onTap: () {
@@ -318,28 +345,8 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
           );
         }
 
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            teams.isEmpty) {
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(l10n.teamLoadError),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting && teams.isEmpty;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +410,12 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            if (teams.isEmpty)
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (teams.isEmpty)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -550,8 +562,7 @@ class TeamCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
-        child: Container(
-          color: backgroundColor,
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
@@ -593,7 +604,9 @@ class TeamCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${team.city}, ${team.countryCode}',
+                      [team.city, team.countryCode]
+                          .where((part) => part.trim().isNotEmpty)
+                          .join(', '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

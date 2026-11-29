@@ -9,6 +9,7 @@ class TeamMembersTab extends ConsumerStatefulWidget {
   const TeamMembersTab({
     super.key,
     required this.teamId,
+    required this.ownerId,
     required this.currentUserId,
     required this.currentUserRole,
     required this.canManageMembers,
@@ -18,6 +19,9 @@ class TeamMembersTab extends ConsumerStatefulWidget {
   });
 
   final String teamId;
+
+  /// UID des Team-Erstellers: kann weder degradiert noch entfernt werden.
+  final String ownerId;
   final String? currentUserId;
   final TeamMemberRole? currentUserRole;
   final bool canManageMembers;
@@ -30,6 +34,14 @@ class TeamMembersTab extends ConsumerStatefulWidget {
 }
 
 class _TeamMembersTabState extends ConsumerState<TeamMembersTab> {
+  late final Stream<List<TeamMember>> _stream;
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = ref.read(teamRepositoryProvider).watchMembers(widget.teamId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -54,15 +66,15 @@ class _TeamMembersTabState extends ConsumerState<TeamMembersTab> {
         ),
         Expanded(
           child: StreamBuilder<List<TeamMember>>(
-            stream: ref.read(teamRepositoryProvider).watchMembers(widget.teamId),
+            stream: _stream,
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
               if (snapshot.hasError) {
                 return Center(child: Text('Error: ${snapshot.error}'));
               }
-              final members = snapshot.data ?? const <TeamMember>[];
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final members = snapshot.data!;
 
               if (members.isEmpty) {
                 return Center(
@@ -81,17 +93,19 @@ class _TeamMembersTabState extends ConsumerState<TeamMembersTab> {
                 );
               }
 
+              final locale = Localizations.localeOf(context).languageCode;
               return ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 itemCount: members.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final member = members[index];
                   return _MemberCard(
                     member: member,
+                    ownerId: widget.ownerId,
                     currentUserId: widget.currentUserId,
                     currentUserRole: widget.currentUserRole,
-                    locale: Localizations.localeOf(context).languageCode,
+                    locale: locale,
                     onRoleChange: (newRole) =>
                         widget.onUpdateRole(member, newRole),
                     onRemove: () => widget.onRemoveMember(member.id),
@@ -109,6 +123,7 @@ class _TeamMembersTabState extends ConsumerState<TeamMembersTab> {
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
+    required this.ownerId,
     required this.currentUserId,
     required this.currentUserRole,
     required this.locale,
@@ -117,6 +132,7 @@ class _MemberCard extends StatelessWidget {
   });
 
   final TeamMember member;
+  final String ownerId;
   final String? currentUserId;
   final TeamMemberRole? currentUserRole;
   final String locale;
@@ -124,17 +140,35 @@ class _MemberCard extends StatelessWidget {
   final VoidCallback onRemove;
 
   bool get _isOwnMember => member.userId == currentUserId;
-  bool get _canManage =>
-      currentUserRole == TeamMemberRole.admin ||
-      currentUserRole == TeamMemberRole.coach;
-  bool get _canRemove =>
-      _canManage &&
-      !(_isOwnMember &&
-          currentUserRole == TeamMemberRole.admin);
+  bool get _isTeamOwner => member.userId == ownerId;
+
+  // Spiegelt die Firestore-Rules:
+  //  - admin: alle ausser Ersteller (der bleibt admin) und sich selbst
+  //  - coach: nur player/pending
+  bool get _canModify {
+    if (_isTeamOwner || _isOwnMember) return false;
+    switch (currentUserRole) {
+      case TeamMemberRole.admin:
+        return true;
+      case TeamMemberRole.coach:
+        return member.role == TeamMemberRole.player ||
+            member.role == TeamMemberRole.pending;
+      default:
+        return false;
+    }
+  }
+
+  List<TeamMemberRole> get _selectableRoles =>
+      currentUserRole == TeamMemberRole.admin
+      ? TeamMemberRole.values
+      : const [
+          TeamMemberRole.coach,
+          TeamMemberRole.player,
+          TeamMemberRole.pending,
+        ];
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
 
     return Card(
@@ -144,31 +178,39 @@ class _MemberCard extends StatelessWidget {
               ? NetworkImage(member.avatarPhotoUrl)
               : null,
           child: member.avatarPhotoUrl.isEmpty
-              ? Text(member.displayName.isNotEmpty
-                  ? member.displayName[0].toUpperCase()
-                  : '?')
+              ? Text(
+                  member.displayName.isNotEmpty
+                      ? member.displayName[0].toUpperCase()
+                      : '?',
+                )
               : null,
         ),
-        title: Text(member.displayName),
+        title: Text(
+          member.displayName.isNotEmpty ? member.displayName : member.email,
+        ),
         subtitle: Text(member.email),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButton<TeamMemberRole>(
               value: member.role,
-              items: TeamMemberRole.values
-                  .map((role) => DropdownMenuItem(
-                        value: role,
-                        child: Text(role.getDisplayName(locale)),
-                      ))
-                  .toList(),
-              onChanged: _canManage && !_isOwnMember
+              items: [
+                // aktuelle Rolle muss immer enthalten sein
+                for (final role in {member.role, ..._selectableRoles})
+                  DropdownMenuItem(
+                    value: role,
+                    child: Text(role.getDisplayName(locale)),
+                  ),
+              ],
+              onChanged: _canModify
                   ? (value) {
-                      if (value != null) onRoleChange(value);
+                      if (value != null && value != member.role) {
+                        onRoleChange(value);
+                      }
                     }
                   : null,
             ),
-            if (_canRemove)
+            if (_canModify)
               IconButton(
                 icon: const Icon(Icons.remove_circle_outline_rounded),
                 onPressed: onRemove,

@@ -37,7 +37,7 @@ class Team {
   static const supportedStatuses = <String>['active', 'inactive', 'archived'];
 
   bool get isPublicAndActive =>
-      visibility == 'public' && status == 'active' && organizationType != '';
+      visibility == 'public' && status == 'active';
 
   factory Team.empty({required String id}) {
     final now = DateTime.now().toUtc();

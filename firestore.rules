@@ -23,6 +23,55 @@ service cloud.firestore {
       ];
     }
 
+    // ---------------------------------------------------------------
+    // Team-Helfer (top-level, bekommen die teamId explizit).
+    // WICHTIG: Innerhalb von Subcollections zeigt `resource` auf das
+    // Subdokument, nicht auf das Team. Deshalb immer get()/exists().
+    // ---------------------------------------------------------------
+    function teamPath(teamId) {
+      return /databases/$(database)/documents/teams/$(teamId);
+    }
+
+    function memberPath(teamId, uid) {
+      return /databases/$(database)/documents/teams/$(teamId)/members/$(uid);
+    }
+
+    function isTeamOwnerOf(teamId) {
+      return isSignedIn() && get(teamPath(teamId)).data.createdBy == request.auth.uid;
+    }
+
+    function isPublicActiveTeam(teamId) {
+      return get(teamPath(teamId)).data.visibility == 'public'
+        && get(teamPath(teamId)).data.status == 'active';
+    }
+
+    function isTeamMemberOf(teamId) {
+      return isSignedIn() && exists(memberPath(teamId, request.auth.uid));
+    }
+
+    function memberRole(teamId) {
+      return get(memberPath(teamId, request.auth.uid)).data.role;
+    }
+
+    // admin / coach / player (ohne pending)
+    function isActiveMemberOf(teamId) {
+      return isTeamMemberOf(teamId) && memberRole(teamId) in ['admin', 'coach', 'player'];
+    }
+
+    function isTeamAdminOf(teamId) {
+      return isTeamMemberOf(teamId) && memberRole(teamId) == 'admin';
+    }
+
+    function isTeamCoachOf(teamId) {
+      return isTeamMemberOf(teamId) && memberRole(teamId) == 'coach';
+    }
+
+    // Owner oder admin/coach
+    function canManageTeam(teamId) {
+      return isTeamOwnerOf(teamId)
+        || (isTeamMemberOf(teamId) && memberRole(teamId) in ['admin', 'coach']);
+    }
+
     match /users/{uid} {
       allow create: if isOwner(uid)
         && request.resource.data.uid == uid
@@ -48,54 +97,23 @@ service cloud.firestore {
     }
 
     match /teams/{teamId} {
-      function isPublicActiveTeam() {
+      // Diese beiden Helfer beziehen sich auf das Team-Dokument selbst
+      // (resource) und duerfen nur direkt in /teams/{teamId} benutzt werden.
+      function isPublicActiveTeamDoc() {
         return resource.data.visibility == 'public'
           && resource.data.status == 'active';
       }
 
-      function isTeamOwner() {
+      function isTeamOwnerDoc() {
         return isSignedIn() && resource.data.createdBy == request.auth.uid;
-      }
-
-      function isTeamMember() {
-        return isSignedIn()
-          && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid));
-      }
-
-      function isTeamAdminOrCoach() {
-        return isSignedIn()
-          && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid))
-          && get(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid)).data.role in ['admin', 'coach'];
-      }
-
-      function isQueryForOwnTeams() {
-        return request.query.limit <= 50
-          && request.query.filters.hasOnly([['createdBy', '==', request.auth.uid]]);
-      }
-
-      function isQueryForPublicActiveTeams() {
-        return request.query.limit <= 50
-          && request.query.filters.hasOnly([
-            ['visibility', '==', 'public'],
-            ['status', '==', 'active']
-          ]);
       }
 
       function isValidTeamPayload(teamData) {
         return teamData.keys().hasOnly([
-          'name',
-          'description',
-          'city',
-          'countryCode',
-          'organizationType',
-          'visibility',
-          'recruitingEnabled',
-          'status',
-          'createdBy',
-          'createdAt',
-          'updatedAt'
+          'name', 'description', 'city', 'countryCode', 'organizationType',
+          'visibility', 'recruitingEnabled', 'status', 'createdBy',
+          'createdAt', 'updatedAt'
         ])
-          && teamData.createdBy == request.auth.uid
           && teamData.name is string
           && teamData.name.trim().size() >= 2
           && teamData.name.trim().size() <= 80
@@ -108,133 +126,72 @@ service cloud.firestore {
           && teamData.organizationType in ['team', 'club']
           && teamData.visibility in ['public', 'private']
           && teamData.recruitingEnabled is bool
-          && teamData.status == 'active'
           && teamData.createdAt is timestamp
           && teamData.updatedAt is timestamp;
       }
 
-      allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+      // `read` deckt get UND list ab. Listen-Queries muessen die Bedingungen
+      // per where() einschraenken (visibility+status ODER createdBy).
+      // `request.query.filters` gibt es in den Rules nicht.
+      allow read: if isPublicActiveTeamDoc() || isTeamOwnerDoc() || isTeamMemberOf(teamId);
 
-      allow list: if isQueryForOwnTeams() || isQueryForPublicActiveTeams();
+      allow create: if isSignedIn()
+        && isValidTeamPayload(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'active';
 
-      allow create: if isSignedIn() && isValidTeamPayload(request.resource.data);
-
-      allow update: if isSignedIn()
-        && isTeamOwner()
+      allow update: if isTeamOwnerDoc()
+        && isValidTeamPayload(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.keys().hasOnly([
-          'name',
-          'description',
-          'city',
-          'countryCode',
-          'organizationType',
-          'visibility',
-          'recruitingEnabled',
-          'status',
-          'createdBy',
-          'createdAt',
-          'updatedAt'
-        ])
-        && request.resource.data.name is string
-        && request.resource.data.name.trim().size() >= 2
-        && request.resource.data.name.trim().size() <= 80
-        && request.resource.data.description is string
-        && request.resource.data.description.size() <= 1000
-        && request.resource.data.city is string
-        && request.resource.data.city.size() <= 80
-        && request.resource.data.countryCode is string
-        && request.resource.data.countryCode.size() == 2
-        && request.resource.data.visibility in ['public', 'private']
-        && request.resource.data.status in ['active', 'inactive', 'archived']
-        && request.resource.data.organizationType in ['team', 'club']
-        && request.resource.data.recruitingEnabled is bool
-        && request.resource.data.updatedAt is timestamp;
+        && request.resource.data.status in ['active', 'inactive', 'archived'];
 
-      allow delete: if isSignedIn() && isTeamOwner();
+      allow delete: if isTeamOwnerDoc();
 
-      // Training Times subcollection
+      // ---------------- Training Times ----------------
       match /trainingTimes/{trainingTimeId} {
-        function isPublicActiveTeam() {
-          return get(/databases/$(database)/documents/teams/$(teamId)).data.visibility == 'public'
-            && get(/databases/$(database)/documents/teams/$(teamId)).data.status == 'active';
-        }
-
-        function isTeamOwner() {
-          return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.createdBy == request.auth.uid;
-        }
-
-        function isTeamMember() {
-          return isSignedIn()
-            && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid));
-        }
-
-        function isTeamAdminOrCoach() {
-          return isSignedIn()
-            && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid))
-            && get(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid)).data.role in ['admin', 'coach'];
-        }
-
         function isValidTrainingTimePayload(data) {
           return data.keys().hasOnly([
-            'teamId',
-            'dayOfWeek',
-            'startTime',
-            'endTime',
-            'location',
-            'notes',
-            'createdAt',
-            'updatedAt'
+            'teamId', 'dayOfWeek', 'startTime', 'endTime',
+            'location', 'notes', 'createdAt', 'updatedAt'
           ])
             && data.teamId == teamId
             && data.dayOfWeek is int
             && data.dayOfWeek >= 1
             && data.dayOfWeek <= 7
             && data.startTime is string
+            && data.startTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
             && data.endTime is string
+            && data.endTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
             && data.location is string
             && data.location.trim().size() >= 2
             && data.location.trim().size() <= 120
             && data.notes is string
+            && data.notes.size() <= 500
             && data.createdAt is timestamp
             && data.updatedAt is timestamp;
         }
 
-        allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
-        allow list: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+        allow read: if isPublicActiveTeam(teamId)
+          || isTeamOwnerOf(teamId)
+          || isTeamMemberOf(teamId);
 
-        allow create: if isSignedIn() && isTeamAdminOrCoach() && isValidTrainingTimePayload(request.resource.data);
+        allow create: if canManageTeam(teamId)
+          && isValidTrainingTimePayload(request.resource.data);
 
-        allow update: if isSignedIn()
-          && isTeamAdminOrCoach()
-          && request.resource.data.teamId == teamId
+        allow update: if canManageTeam(teamId)
           && request.resource.data.createdAt == resource.data.createdAt
           && isValidTrainingTimePayload(request.resource.data);
 
-        allow delete: if isSignedIn() && isTeamAdminOrCoach();
+        allow delete: if canManageTeam(teamId);
       }
 
-      // Members subcollection
+      // ---------------- Members ----------------
       match /members/{memberId} {
-        function isMemberOwner() {
-          return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)/members/$(memberId)).data.userId == request.auth.uid;
-        }
-
-        function isQueryForOwnMembership() {
-          return request.query.limit <= 10
-            && request.query.filters.hasOnly([['userId', '==', request.auth.uid]]);
-        }
-
         function isValidMemberPayload(data) {
           return data.keys().hasOnly([
-            'teamId',
-            'userId',
-            'displayName',
-            'email',
-            'role',
-            'avatarPhotoUrl',
-            'joinedAt',
-            'updatedAt'
+            'teamId', 'userId', 'displayName', 'email', 'role',
+            'avatarPhotoUrl', 'joinedAt', 'updatedAt'
           ])
             && data.teamId == teamId
             && data.userId == memberId
@@ -246,50 +203,61 @@ service cloud.firestore {
             && data.updatedAt is timestamp;
         }
 
-        function isOwnMemberDoc() {
-          return isSignedIn() && memberId == request.auth.uid;
+        function teamOwnerUid() {
+          return get(teamPath(teamId)).data.createdBy;
         }
 
-        allow read: if isTeamOwner() || isTeamMember() || isOwnMemberDoc();
-        allow list: if isTeamOwner() || isTeamMember() || isQueryForOwnMembership();
+        allow read: if isTeamOwnerOf(teamId)
+          || isActiveMemberOf(teamId)
+          || (isSignedIn() && resource.data.userId == request.auth.uid);
 
-        // Team owner can add themselves as admin; admins/coaches can add members
         allow create: if isSignedIn()
           && isValidMemberPayload(request.resource.data)
           && (
-            // Team owner adding themselves as admin
-            (isTeamOwner() && memberId == request.auth.uid && request.resource.data.role == 'admin')
-            ||
-            // Admin/coach adding members
-            (isTeamAdminOrCoach())
+            // Ersteller traegt sich beim Anlegen des Teams als admin ein.
+            // getAfter() noetig, weil Team + Member im selben Batch geschrieben werden.
+            (memberId == request.auth.uid
+              && request.resource.data.role == 'admin'
+              && getAfter(teamPath(teamId)).data.createdBy == request.auth.uid)
+            || isTeamOwnerOf(teamId)
+            || isTeamAdminOf(teamId)
+            || (isTeamCoachOf(teamId) && request.resource.data.role in ['player', 'pending'])
           );
 
-        // Members can update their own profile; admins/coaches can update any member
         allow update: if isSignedIn()
           && isValidMemberPayload(request.resource.data)
-          && (isTeamAdminOrCoach() || isMemberOwner());
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.joinedAt == resource.data.joinedAt
+          && (
+            isTeamOwnerOf(teamId)
+            || (isTeamAdminOf(teamId)
+                && (memberId != teamOwnerUid() || request.resource.data.role == 'admin'))
+            || (isTeamCoachOf(teamId)
+                && resource.data.role in ['player', 'pending']
+                && request.resource.data.role in ['player', 'pending', 'coach'])
+            // Eigenes Dokument: Rolle darf NICHT geaendert werden (keine Selbst-Befoerderung)
+            || (memberId == request.auth.uid
+                && request.resource.data.role == resource.data.role)
+          );
 
-        // Members can leave; admins/coaches can remove members
         allow delete: if isSignedIn()
-          && (isTeamAdminOrCoach() || isMemberOwner());
+          && (
+            isTeamOwnerOf(teamId)
+            || (memberId != teamOwnerUid()
+                && (
+                  memberId == request.auth.uid
+                  || isTeamAdminOf(teamId)
+                  || (isTeamCoachOf(teamId) && resource.data.role in ['player', 'pending'])
+                ))
+          );
       }
 
-      // Messages subcollection
+      // ---------------- Messages ----------------
       match /messages/{messageId} {
-        function isMessageAuthor() {
-          return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)/messages/$(messageId)).data.authorId == request.auth.uid;
-        }
-
         function isValidMessagePayload(data) {
           return data.keys().hasOnly([
-            'teamId',
-            'authorId',
-            'authorName',
-            'authorAvatarUrl',
-            'content',
-            'createdAt',
-            'updatedAt',
-            'isEdited'
+            'teamId', 'authorId', 'authorName', 'authorAvatarUrl',
+            'content', 'createdAt', 'updatedAt', 'isEdited'
           ])
             && data.teamId == teamId
             && data.authorId == request.auth.uid
@@ -304,20 +272,25 @@ service cloud.firestore {
             && data.isEdited is bool;
         }
 
-        allow read: if isTeamOwner() || isTeamMember();
-        allow list: if isTeamOwner() || isTeamMember();
+        allow read: if isTeamOwnerOf(teamId) || isActiveMemberOf(teamId);
 
-        allow create: if isSignedIn() && (isTeamOwner() || isTeamMember()) && isValidMessagePayload(request.resource.data);
+        allow create: if (isTeamOwnerOf(teamId) || isActiveMemberOf(teamId))
+          && isValidMessagePayload(request.resource.data);
 
+        // Nur der Autor, und nur content / isEdited / updatedAt
         allow update: if isSignedIn()
-          && isMessageAuthor()
+          && resource.data.authorId == request.auth.uid
+          && (isTeamOwnerOf(teamId) || isActiveMemberOf(teamId))
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['content', 'isEdited', 'updatedAt'])
           && request.resource.data.content is string
           && request.resource.data.content.trim().size() >= 1
           && request.resource.data.content.trim().size() <= 2000
           && request.resource.data.isEdited == true
           && request.resource.data.updatedAt is timestamp;
 
-        allow delete: if isSignedIn() && (isMessageAuthor() || isTeamAdminOrCoach());
+        allow delete: if isSignedIn()
+          && (resource.data.authorId == request.auth.uid || canManageTeam(teamId));
       }
     }
 

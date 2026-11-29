@@ -26,6 +26,16 @@ class TeamTrainingTab extends ConsumerStatefulWidget {
 }
 
 class _TeamTrainingTabState extends ConsumerState<TeamTrainingTab> {
+  // Stream einmal erzeugen. Im build() wurde bei jedem Rebuild neu abonniert
+  // (Spinner-Flackern + unnoetige Firestore-Reads).
+  late final Stream<List<TrainingTime>> _stream;
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = ref.read(teamRepositoryProvider).watchTrainingTimes(widget.teamId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -50,17 +60,15 @@ class _TeamTrainingTabState extends ConsumerState<TeamTrainingTab> {
         ),
         Expanded(
           child: StreamBuilder<List<TrainingTime>>(
-            stream: ref
-                .read(teamRepositoryProvider)
-                .watchTrainingTimes(widget.teamId),
+            stream: _stream,
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
               if (snapshot.hasError) {
                 return Center(child: Text('Error: ${snapshot.error}'));
               }
-              final trainingTimes = snapshot.data ?? const <TrainingTime>[];
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final trainingTimes = snapshot.data!;
 
               if (trainingTimes.isEmpty) {
                 return Center(
@@ -74,28 +82,21 @@ class _TeamTrainingTabState extends ConsumerState<TeamTrainingTab> {
                       ),
                       const SizedBox(height: 16),
                       Text(l10n.teamTrainingEmptyState),
-                      if (widget.canManageTrainings) ...[
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: widget.onAddTraining,
-                          icon: const Icon(Icons.add_rounded),
-                          label: Text(l10n.teamTrainingAddAction),
-                        ),
-                      ],
                     ],
                   ),
                 );
               }
 
+              final locale = Localizations.localeOf(context).languageCode;
               return ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 itemCount: trainingTimes.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final training = trainingTimes[index];
                   return _TrainingTimeCard(
                     training: training,
-                    locale: Localizations.localeOf(context).languageCode,
+                    locale: locale,
                     canEdit: widget.canManageTrainings,
                     onEdit: () => widget.onEditTraining(training),
                     onDelete: () => widget.onDeleteTraining(training.id),
@@ -127,7 +128,6 @@ class _TrainingTimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
 
     return Card(
@@ -135,8 +135,10 @@ class _TrainingTimeCard extends StatelessWidget {
         leading: const Icon(Icons.schedule_rounded),
         title: Text(training.getDayName(locale)),
         subtitle: Text(
-          '${training.startTimeString} - ${training.endTimeString} \u2022 ${training.location}',
+          '${training.startTimeString} - ${training.endTimeString} \u2022 ${training.location}'
+          '${training.notes.isNotEmpty ? '\n${training.notes}' : ''}',
         ),
+        isThreeLine: training.notes.isNotEmpty,
         trailing: canEdit
             ? Row(
                 mainAxisSize: MainAxisSize.min,

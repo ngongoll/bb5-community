@@ -6,13 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/team_repository.dart';
 import '../domain/team.dart';
-import '../domain/training_time.dart';
 import '../domain/team_member.dart';
 import '../domain/team_message.dart';
+import '../domain/training_time.dart';
 import 'tabs/team_info_tab.dart';
-import 'tabs/team_training_tab.dart';
 import 'tabs/team_members_tab.dart';
 import 'tabs/team_messages_tab.dart';
+import 'tabs/team_training_tab.dart';
 
 class TeamEditScreen extends ConsumerStatefulWidget {
   const TeamEditScreen({super.key, required this.teamId});
@@ -25,16 +25,31 @@ class TeamEditScreen extends ConsumerStatefulWidget {
 
 class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
     with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+  late final TabController _tabController;
 
-  // Loading states
   bool _isLoadingTeam = true;
   String? _errorMessage;
   Team? _loadedTeam;
 
-  // Current user
   String? _currentUserId;
   TeamMember? _currentUserMember;
+
+  // --- Rechte -----------------------------------------------------------------
+
+  bool get _isOwner =>
+      _loadedTeam != null && _loadedTeam!.createdBy == _currentUserId;
+
+  /// Effektive Rolle: Der Ersteller gilt immer als admin, auch wenn sein
+  /// Member-Dokument (noch) fehlt.
+  TeamMemberRole? get _effectiveRole =>
+      _currentUserMember?.role ?? (_isOwner ? TeamMemberRole.admin : null);
+
+  bool get _isActiveMember =>
+      _effectiveRole != null && _effectiveRole != TeamMemberRole.pending;
+
+  bool get _canManage =>
+      _effectiveRole == TeamMemberRole.admin ||
+      _effectiveRole == TeamMemberRole.coach;
 
   @override
   void initState() {
@@ -42,9 +57,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
     _tabController = TabController(length: 4, vsync: this);
     _currentUserId = FirebaseAuth.instance.currentUser?.uid;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _loadTeam();
-      }
+      if (mounted) _loadTeam();
     });
   }
 
@@ -54,18 +67,24 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
     super.dispose();
   }
 
+  // --- Laden --------------------------------------------------------------------
+
+  String _fallbackDisplayName(User user) {
+    final name = user.displayName?.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    final email = user.email ?? '';
+    return email.contains('@') ? email.split('@').first : 'Unknown';
+  }
+
   Future<void> _loadTeam() async {
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
 
-    debugPrint('🔍 [TeamEditScreen] _loadTeam called, teamId=${widget.teamId}, user=$user');
-
     if (user == null) {
-      debugPrint('🔍 [TeamEditScreen] No user, redirecting to login');
-      if (!mounted) return;
       context.go('/login?redirect=/teams/${widget.teamId}');
       return;
     }
+    _currentUserId = user.uid;
 
     setState(() {
       _isLoadingTeam = true;
@@ -74,10 +93,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
 
     try {
       final repository = ref.read(teamRepositoryProvider);
-      debugPrint('🔍 [TeamEditScreen] Fetching team by ID...');
       final team = await repository.fetchTeamById(widget.teamId);
-      debugPrint('🔍 [TeamEditScreen] Team fetch result: ${team?.id}');
-
       if (!mounted) return;
 
       if (team == null) {
@@ -85,27 +101,36 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
         return;
       }
 
-      _loadedTeam = team;
+      var member = await repository.fetchMember(widget.teamId, user.uid);
 
-      // Fetch current user's member role
-      debugPrint('🔍 [TeamEditScreen] Fetching member for teamId=${widget.teamId}, userId=${user.uid}');
-      final member = await repository.fetchMember(widget.teamId, user.uid);
-      debugPrint('🔍 [TeamEditScreen] Member fetch result: $member');
-      debugPrint('🔍 [TeamEditScreen] Member canManageTrainings: ${member?.canManageTrainings}');
-      debugPrint('🔍 [TeamEditScreen] Member role: ${member?.role}');
-      if (mounted) {
-        setState(() => _currentUserMember = member);
+      // Selbstheilung: Ersteller ohne Member-Dokument (z.B. weil das alte
+      // createTeam() den zweiten Write nicht durch die Rules bekam).
+      if (member == null && team.createdBy == user.uid) {
+        try {
+          member = await repository.ensureOwnerMember(
+            team: team,
+            displayName: _fallbackDisplayName(user),
+            email: user.email ?? '',
+            avatarPhotoUrl: user.photoURL ?? '',
+          );
+        } on FirebaseException catch (e) {
+          debugPrint('ensureOwnerMember failed: ${e.code}');
+        }
       }
-    } on FirebaseException catch (error) {
+
+      if (!mounted) return;
       setState(() {
-        _errorMessage = _messageForFirestoreError(error, l10n);
+        _loadedTeam = team;
+        _currentUserMember = member;
       });
+    } on FirebaseException catch (error) {
+      if (!mounted) return;
+      setState(() => _errorMessage = _messageForFirestoreError(error, l10n));
     } catch (_) {
+      if (!mounted) return;
       setState(() => _errorMessage = l10n.teamNotFoundError);
     } finally {
-      if (mounted) {
-        setState(() => _isLoadingTeam = false);
-      }
+      if (mounted) setState(() => _isLoadingTeam = false);
     }
   }
 
@@ -113,220 +138,126 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
     FirebaseException error,
     AppLocalizations l10n,
   ) {
-    if (error.code == 'permission-denied') {
-      return l10n.teamUpdatePermissionError;
-    }
-    if (error.code == 'unavailable') {
-      return l10n.teamUpdateNetworkError;
-    }
+    if (error.code == 'permission-denied') return l10n.teamUpdatePermissionError;
+    if (error.code == 'unavailable') return l10n.teamUpdateNetworkError;
     return l10n.teamUpdateError;
   }
 
-  Future<void> _onTeamInfoSaved(Team savedTeam) async {
-    setState(() => _loadedTeam = savedTeam);
+  /// Fuehrt eine Schreiboperation aus und zeigt Fehler als SnackBar an.
+  /// Vorher wurden die Futures nirgends awaited -> Fehler (z.B.
+  /// permission-denied) waren unsichtbar bzw. unbehandelte Exceptions.
+  Future<bool> _run(Future<void> Function() action) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await action();
+      return true;
+    } on FirebaseException catch (error) {
+      _showSnack(_messageForFirestoreError(error, l10n));
+    } on ArgumentError catch (error) {
+      _showSnack('${error.message}');
+    } on StateError catch (error) {
+      _showSnack(error.message);
+    } catch (_) {
+      _showSnack(l10n.teamUpdateError);
+    }
+    return false;
   }
+
+  void _showSnack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _onTeamInfoSaved(Team savedTeam) async {
+    if (mounted) setState(() => _loadedTeam = savedTeam);
+  }
+
+  // --- Training -----------------------------------------------------------------
 
   void _onAddTraining() => _showTrainingDialog();
 
-  void _onEditTraining(TrainingTime training) => _showTrainingDialog(training: training);
+  void _onEditTraining(TrainingTime training) =>
+      _showTrainingDialog(training: training);
 
-  void _onDeleteTraining(String trainingId) {
+  Future<void> _onDeleteTraining(String trainingId) async {
     final l10n = AppLocalizations.of(context)!;
-    showDialog(
+    final confirmed = await _confirm(
+      title: l10n.teamTrainingDeleteTitle,
+      content: l10n.teamTrainingDeleteContent,
+      confirmLabel: l10n.deleteAction,
+    );
+    if (confirmed != true) return;
+
+    await _run(
+      () => ref
+          .read(teamRepositoryProvider)
+          .deleteTrainingTime(teamId: widget.teamId, trainingTimeId: trainingId),
+    );
+  }
+
+  Future<bool?> _confirm({
+    required String title,
+    required String content,
+    required String confirmLabel,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.teamTrainingDeleteTitle),
-        content: Text(l10n.teamTrainingDeleteContent),
+        title: Text(title),
+        content: Text(content),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, false),
             child: Text(l10n.cancelAction),
           ),
           FilledButton(
-            onPressed: () {
-              ref
-                  .read(teamRepositoryProvider)
-                  .deleteTrainingTime(teamId: widget.teamId, trainingTimeId: trainingId);
-              Navigator.pop(context);
-            },
-            child: Text(l10n.deleteAction),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(confirmLabel),
           ),
         ],
       ),
     );
   }
 
-  void _onAddMember() => _showAddMemberDialog();
-
-  void _onUpdateMemberRole(TeamMember member, TeamMemberRole newRole) {
-    ref.read(teamRepositoryProvider).updateMember(
-      teamId: widget.teamId,
-      member: member.copyWith(role: newRole, updatedAt: DateTime.now().toUtc()),
-    );
-  }
-
-  void _onRemoveMember(String memberId) {
+  Future<void> _showTrainingDialog({TrainingTime? training}) async {
     final l10n = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.teamMemberRemoveTitle),
-        content: Text(l10n.teamMemberRemoveContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () {
-              ref.read(teamRepositoryProvider).removeMember(
-                teamId: widget.teamId,
-                memberId: memberId,
-              );
-              Navigator.pop(context);
-            },
-            child: Text(l10n.removeAction),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _onSendMessage(String content) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-
-    ref.read(teamRepositoryProvider).sendMessage(
-      teamId: widget.teamId,
-      message: TeamMessage(
-        id: '',
-        teamId: widget.teamId,
-        authorId: user.uid,
-        authorName: user.displayName ?? 'Unknown',
-        authorAvatarUrl: user.photoURL ?? '',
-        content: content,
-        createdAt: DateTime.now().toUtc(),
-        updatedAt: DateTime.now().toUtc(),
-      ),
-    ).catchError((error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send message: $error')),
-        );
-      }
-      throw error;
-    });
-  }
-
-  void _onEditMessage(TeamMessage message) {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(text: message.content);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.teamMessageEditTitle),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(labelText: l10n.teamMessageEditLabel),
-          maxLines: 3,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () {
-              final content = controller.text.trim();
-              if (content.isNotEmpty) {
-                ref.read(teamRepositoryProvider).updateMessage(
-                  teamId: widget.teamId,
-                  message: message.copyWith(content: content),
-                );
-              }
-              Navigator.pop(context);
-            },
-            child: Text(l10n.saveAction),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _onDeleteMessage(String messageId) {
-    final l10n = AppLocalizations.of(context)!;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.teamMessageDeleteTitle),
-        content: Text(l10n.teamMessageDeleteContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () {
-              ref.read(teamRepositoryProvider).deleteMessage(
-                teamId: widget.teamId,
-                messageId: messageId,
-              );
-              Navigator.pop(context);
-            },
-            child: Text(l10n.deleteAction),
-          ),
-        ],
-      ),
-    );
-  }
-
-  bool _canManageTrainings() {
-    final result = _currentUserMember?.canManageTrainings == true;
-    debugPrint('🔍 [TeamEditScreen] _canManageTrainings: _currentUserMember=${_currentUserMember?.role}, canManageTrainings=${_currentUserMember?.canManageTrainings}, result=$result');
-    return result;
-  }
-
-  bool _canManageMembers() =>
-      _currentUserMember?.canManageMembers == true;
-
-  bool _canPostMessages() =>
-      _currentUserMember?.canPostMessages == true;
-
-  // Training Time dialogs
-  void _showTrainingDialog({TrainingTime? training}) {
-    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).languageCode;
     final isEditing = training != null;
 
-    final dayController = TextEditingController(
-      text: training != null
-          ? training.dayOfWeek.toString()
-          : '1',
-    );
-    TimeOfDay startTime = training?.startTime ?? const TimeOfDay(hour: 18, minute: 0);
-    TimeOfDay endTime = training?.endTime ?? const TimeOfDay(hour: 20, minute: 0);
+    var day = training?.dayOfWeek ?? 1;
+    var startTime = training?.startTime ?? const TimeOfDay(hour: 18, minute: 0);
+    var endTime = training?.endTime ?? const TimeOfDay(hour: 20, minute: 0);
     final locationController = TextEditingController(text: training?.location ?? '');
     final notesController = TextEditingController(text: training?.notes ?? '');
+    String? locationError;
 
-    showDialog(
+    final result = await showDialog<TrainingTime>(
       context: context,
-      builder: (context) => StatefulBuilder(
+      builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(isEditing ? l10n.teamTrainingEditTitle : l10n.teamTrainingAddTitle),
+          title: Text(
+            isEditing ? l10n.teamTrainingEditTitle : l10n.teamTrainingAddTitle,
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<int>(
-                  value: int.parse(dayController.text),
-                  items: List.generate(7, (i) => i + 1)
-                      .map((day) => DropdownMenuItem(
-                            value: day,
-                            child: Text(_getDayName(day)),
-                          ))
-                      .toList(),
+                  initialValue: day,
+                  items: [
+                    for (var d = 1; d <= 7; d++)
+                      DropdownMenuItem(
+                        value: d,
+                        child: Text(
+                          locale == 'de'
+                              ? TrainingTime.dayNamesDe[d]!
+                              : TrainingTime.dayNamesEn[d]!,
+                        ),
+                      ),
+                  ],
                   onChanged: (value) {
-                    if (value != null) dayController.text = value.toString();
+                    if (value != null) day = value;
                   },
                   decoration: InputDecoration(labelText: l10n.teamTrainingDayLabel),
                 ),
@@ -340,9 +271,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
                             context: context,
                             initialTime: startTime,
                           );
-                          if (time != null) {
-                            setDialogState(() => startTime = time);
-                          }
+                          if (time != null) setDialogState(() => startTime = time);
                         },
                         child: Text(startTime.format(context)),
                       ),
@@ -357,9 +286,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
                             context: context,
                             initialTime: endTime,
                           );
-                          if (time != null) {
-                            setDialogState(() => endTime = time);
-                          }
+                          if (time != null) setDialogState(() => endTime = time);
                         },
                         child: Text(endTime.format(context)),
                       ),
@@ -369,46 +296,51 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
                 const SizedBox(height: 16),
                 TextField(
                   controller: locationController,
-                  decoration: InputDecoration(labelText: l10n.teamTrainingLocationLabel),
+                  maxLength: 120,
+                  decoration: InputDecoration(
+                    labelText: l10n.teamTrainingLocationLabel,
+                    errorText: locationError,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 TextField(
                   controller: notesController,
-                  decoration: InputDecoration(labelText: l10n.teamTrainingNotesLabel),
+                  maxLength: 500,
                   maxLines: 2,
+                  decoration: InputDecoration(labelText: l10n.teamTrainingNotesLabel),
                 ),
               ],
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: Text(l10n.cancelAction),
             ),
             FilledButton(
               onPressed: () {
-                final newTraining = TrainingTime(
-                  id: training?.id ?? '',
-                  teamId: widget.teamId,
-                  dayOfWeek: int.parse(dayController.text),
-                  startTime: startTime,
-                  endTime: endTime,
-                  location: locationController.text.trim(),
-                  notes: notesController.text.trim(),
-                  createdAt: training?.createdAt ?? DateTime.now().toUtc(),
-                  updatedAt: DateTime.now().toUtc(),
-                );
-
-                if (isEditing) {
-                  ref
-                      .read(teamRepositoryProvider)
-                      .updateTrainingTime(teamId: widget.teamId, trainingTime: newTraining);
-                } else {
-                  ref
-                      .read(teamRepositoryProvider)
-                      .createTrainingTime(teamId: widget.teamId, trainingTime: newTraining);
+                // Ort ist Pflicht (min. 2 Zeichen, wie in den Rules).
+                if (locationController.text.trim().length < 2) {
+                  setDialogState(
+                    () => locationError = l10n.teamTrainingLocationLabel,
+                  );
+                  return;
                 }
-                Navigator.pop(context);
+                final now = DateTime.now().toUtc();
+                Navigator.pop(
+                  dialogContext,
+                  TrainingTime(
+                    id: training?.id ?? '',
+                    teamId: widget.teamId,
+                    dayOfWeek: day,
+                    startTime: startTime,
+                    endTime: endTime,
+                    location: locationController.text.trim(),
+                    notes: notesController.text.trim(),
+                    createdAt: training?.createdAt ?? now,
+                    updatedAt: now,
+                  ),
+                );
               },
               child: Text(l10n.saveAction),
             ),
@@ -416,87 +348,262 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
         ),
       ),
     );
+
+    locationController.dispose();
+    notesController.dispose();
+    if (result == null || !mounted) return;
+
+    final repository = ref.read(teamRepositoryProvider);
+    await _run(
+      () => isEditing
+          ? repository.updateTrainingTime(
+              teamId: widget.teamId,
+              trainingTime: result,
+            )
+          : repository.createTrainingTime(
+              teamId: widget.teamId,
+              trainingTime: result,
+            ),
+    );
   }
 
-  void _showAddMemberDialog() {
-    final l10n = AppLocalizations.of(context)!;
-    final emailController = TextEditingController();
-    TeamMemberRole selectedRole = TeamMemberRole.player;
+  // --- Mitglieder -----------------------------------------------------------------
 
-    showDialog(
+  Future<void> _onAddMember() async {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).languageCode;
+    final emailController = TextEditingController();
+
+    // Rules: coach darf nur player/pending anlegen, admin alle Rollen.
+    final roles = _effectiveRole == TeamMemberRole.admin
+        ? TeamMemberRole.values
+        : const [TeamMemberRole.player, TeamMemberRole.pending];
+    var selectedRole = TeamMemberRole.player;
+
+    final result = await showDialog<({String email, TeamMemberRole role})>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.teamMemberAddTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: emailController,
-              decoration: InputDecoration(labelText: l10n.teamMemberEmailLabel),
-              keyboardType: TextInputType.emailAddress,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(l10n.teamMemberAddTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: emailController,
+                decoration: InputDecoration(labelText: l10n.teamMemberEmailLabel),
+                keyboardType: TextInputType.emailAddress,
+                autofocus: true,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<TeamMemberRole>(
+                initialValue: selectedRole,
+                items: [
+                  for (final role in roles)
+                    DropdownMenuItem(
+                      value: role,
+                      child: Text(role.getDisplayName(locale)),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => selectedRole = value);
+                },
+                decoration: InputDecoration(labelText: l10n.teamMemberRoleLabel),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.cancelAction),
             ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<TeamMemberRole>(
-              value: selectedRole,
-              items: TeamMemberRole.values
-                  .map((role) => DropdownMenuItem(
-                        value: role,
-                        child: Text(role.getDisplayName(
-                            Localizations.localeOf(context).languageCode)),
-                      ))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) selectedRole = value;
+            FilledButton(
+              onPressed: () {
+                final email = emailController.text.trim();
+                if (email.isEmpty) return;
+                Navigator.pop(dialogContext, (email: email, role: selectedRole));
               },
-              decoration: InputDecoration(labelText: l10n.teamMemberRoleLabel),
+              child: Text(l10n.inviteAction),
             ),
           ],
         ),
+      ),
+    );
+    emailController.dispose();
+    if (result == null || !mounted) return;
+
+    final repository = ref.read(teamRepositoryProvider);
+    await _run(() async {
+      final member = await repository.buildMemberFromEmail(
+        teamId: widget.teamId,
+        email: result.email,
+        role: result.role,
+      );
+      if (member == null) {
+        _showSnack(
+          locale == 'de'
+              ? 'Kein Nutzer mit dieser E-Mail gefunden.'
+              : 'No user found with this email.',
+        );
+        return;
+      }
+      final existing = await repository.fetchMember(widget.teamId, member.userId);
+      if (existing != null) {
+        _showSnack(
+          locale == 'de'
+              ? 'Dieser Nutzer ist bereits Mitglied.'
+              : 'This user is already a member.',
+        );
+        return;
+      }
+      await repository.addMember(teamId: widget.teamId, member: member);
+    });
+  }
+
+  Future<void> _onUpdateMemberRole(
+    TeamMember member,
+    TeamMemberRole newRole,
+  ) async {
+    await _run(
+      () => ref
+          .read(teamRepositoryProvider)
+          .updateMember(
+            teamId: widget.teamId,
+            member: member.copyWith(role: newRole),
+          ),
+    );
+  }
+
+  Future<void> _onRemoveMember(String memberId) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await _confirm(
+      title: l10n.teamMemberRemoveTitle,
+      content: l10n.teamMemberRemoveContent,
+      confirmLabel: l10n.removeAction,
+    );
+    if (confirmed != true) return;
+
+    await _run(
+      () => ref
+          .read(teamRepositoryProvider)
+          .removeMember(teamId: widget.teamId, memberId: memberId),
+    );
+  }
+
+  // --- Nachrichten -----------------------------------------------------------------
+
+  Future<bool> _onSendMessage(String content) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return false;
+
+    final memberName = _currentUserMember?.displayName.trim() ?? '';
+    final authorName = memberName.isNotEmpty
+        ? memberName
+        : _fallbackDisplayName(user);
+    final memberAvatar = _currentUserMember?.avatarPhotoUrl ?? '';
+    final now = DateTime.now().toUtc();
+
+    return _run(
+      () => ref
+          .read(teamRepositoryProvider)
+          .sendMessage(
+            teamId: widget.teamId,
+            message: TeamMessage(
+              id: '',
+              teamId: widget.teamId,
+              authorId: user.uid,
+              authorName: authorName,
+              authorAvatarUrl: memberAvatar.isNotEmpty
+                  ? memberAvatar
+                  : (user.photoURL ?? ''),
+              content: content,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          ),
+    );
+  }
+
+  Future<void> _onEditMessage(TeamMessage message) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController(text: message.content);
+
+    final content = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.teamMessageEditTitle),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(labelText: l10n.teamMessageEditLabel),
+          maxLines: 3,
+          maxLength: 2000,
+          autofocus: true,
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.cancelAction),
           ),
           FilledButton(
-            onPressed: () async {
-              final email = emailController.text.trim();
-              if (email.isEmpty) return;
-
-              // In a real app, you'd look up the user by email
-              // For now, we'll just show a message
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Member invitation not implemented yet')),
-              );
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.isNotEmpty) Navigator.pop(dialogContext, text);
             },
-            child: Text(l10n.inviteAction),
+            child: Text(l10n.saveAction),
           ),
         ],
       ),
     );
+    controller.dispose();
+    if (content == null || content == message.content || !mounted) return;
+
+    await _run(
+      () => ref
+          .read(teamRepositoryProvider)
+          .updateMessage(
+            teamId: widget.teamId,
+            message: message.copyWith(content: content),
+          ),
+    );
   }
 
-  String _getDayName(int day) {
-    final locale = Localizations.localeOf(context).languageCode;
-    const Map<int, String> dayNamesEn = {
-      1: 'Monday',
-      2: 'Tuesday',
-      3: 'Wednesday',
-      4: 'Thursday',
-      5: 'Friday',
-      6: 'Saturday',
-      7: 'Sunday',
-    };
-    const Map<int, String> dayNamesDe = {
-      1: 'Montag',
-      2: 'Dienstag',
-      3: 'Mittwoch',
-      4: 'Donnerstag',
-      5: 'Freitag',
-      6: 'Samstag',
-      7: 'Sonntag',
-    };
-    return locale == 'de' ? dayNamesDe[day]! : dayNamesEn[day]!;
+  Future<void> _onDeleteMessage(String messageId) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await _confirm(
+      title: l10n.teamMessageDeleteTitle,
+      content: l10n.teamMessageDeleteContent,
+      confirmLabel: l10n.deleteAction,
+    );
+    if (confirmed != true) return;
+
+    await _run(
+      () => ref
+          .read(teamRepositoryProvider)
+          .deleteMessage(teamId: widget.teamId, messageId: messageId),
+    );
+  }
+
+  // --- UI -----------------------------------------------------------------------
+
+  /// Nicht-Mitglieder duerfen Mitglieder/Nachrichten laut Rules nicht lesen.
+  /// Statt einer rohen permission-denied-Fehlermeldung zeigen wir einen Hinweis.
+  Widget _noAccess(AppLocalizations l10n) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.teamUpdatePermissionError, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -510,14 +617,15 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
       );
     }
 
-    if (_errorMessage != null && _loadedTeam == null) {
+    final team = _loadedTeam;
+    if (team == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.editTeamTitle)),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(_errorMessage!),
+              Text(_errorMessage ?? l10n.teamNotFoundError),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _loadTeam,
@@ -531,7 +639,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_loadedTeam?.name ?? l10n.editTeamTitle),
+        title: Text(team.name),
         bottom: TabBar(
           controller: _tabController,
           tabs: [
@@ -547,33 +655,40 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen>
         children: [
           TeamInfoTab(
             teamId: widget.teamId,
-            initialTeam: _loadedTeam!,
+            initialTeam: team,
             onSave: _onTeamInfoSaved,
+            canEdit: _isOwner,
           ),
           TeamTrainingTab(
             teamId: widget.teamId,
-            canManageTrainings: _canManageTrainings(),
+            canManageTrainings: _canManage,
             onAddTraining: _onAddTraining,
             onEditTraining: _onEditTraining,
             onDeleteTraining: _onDeleteTraining,
           ),
-          TeamMembersTab(
-            teamId: widget.teamId,
-            currentUserId: _currentUserId,
-            currentUserRole: _currentUserMember?.role,
-            canManageMembers: _canManageMembers(),
-            onAddMember: _onAddMember,
-            onUpdateRole: _onUpdateMemberRole,
-            onRemoveMember: _onRemoveMember,
-          ),
-          TeamMessagesTab(
-            teamId: widget.teamId,
-            currentUserId: _currentUserId,
-            canPostMessages: _canPostMessages(),
-            onSendMessage: _onSendMessage,
-            onEditMessage: _onEditMessage,
-            onDeleteMessage: _onDeleteMessage,
-          ),
+          _isActiveMember
+              ? TeamMembersTab(
+                  teamId: widget.teamId,
+                  ownerId: team.createdBy,
+                  currentUserId: _currentUserId,
+                  currentUserRole: _effectiveRole,
+                  canManageMembers: _canManage,
+                  onAddMember: _onAddMember,
+                  onUpdateRole: _onUpdateMemberRole,
+                  onRemoveMember: _onRemoveMember,
+                )
+              : _noAccess(l10n),
+          _isActiveMember
+              ? TeamMessagesTab(
+                  teamId: widget.teamId,
+                  currentUserId: _currentUserId,
+                  canPostMessages: true,
+                  canModerate: _canManage,
+                  onSendMessage: _onSendMessage,
+                  onEditMessage: _onEditMessage,
+                  onDeleteMessage: _onDeleteMessage,
+                )
+              : _noAccess(l10n),
         ],
       ),
     );

@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/team.dart';
-import '../domain/training_time.dart';
 import '../domain/team_member.dart';
 import '../domain/team_message.dart';
+import '../domain/training_time.dart';
 
 class TeamRepository {
   TeamRepository({FirebaseFirestore? firestore})
@@ -26,40 +26,69 @@ class TeamRepository {
   CollectionReference<Map<String, dynamic>> _messagesRef(String teamId) =>
       _teamsRef.doc(teamId).collection('messages');
 
+  bool get _firebaseReady => Firebase.apps.isNotEmpty;
+
+  Team _teamFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      Team.fromJson(doc.data() ?? const {}, doc.id);
+
+  static int _byName(Team a, Team b) =>
+      a.name.toLowerCase().compareTo(b.name.toLowerCase());
+
+  // ---------------------------------------------------------------------------
+  // Teams
+  // ---------------------------------------------------------------------------
+
   Stream<List<Team>> watchMyTeams(String ownerUid) {
-    if (Firebase.apps.isEmpty || ownerUid.trim().isEmpty) {
+    if (!_firebaseReady || ownerUid.trim().isEmpty) {
       return const Stream<List<Team>>.empty();
     }
 
-    return _teamsRef.where('createdBy', isEqualTo: ownerUid).snapshots().map((
-      snapshot,
-    ) {
-      final teams = snapshot.docs
-          .map((doc) => Team.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-          .toList();
-
-      teams.sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
-      return teams;
-    });
+    return _teamsRef
+        .where('createdBy', isEqualTo: ownerUid)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map(_teamFromDoc).toList()..sort(_byName));
   }
 
   Future<List<Team>> fetchMyTeams(String ownerUid) async {
-    if (Firebase.apps.isEmpty || ownerUid.trim().isEmpty) {
-      return const <Team>[];
+    if (!_firebaseReady || ownerUid.trim().isEmpty) return const <Team>[];
+
+    final snapshot = await _teamsRef.where('createdBy', isEqualTo: ownerUid).get();
+    return snapshot.docs.map(_teamFromDoc).toList()..sort(_byName);
+  }
+
+  Query<Map<String, dynamic>> _publicQuery({String? city, String? countryCode}) {
+    Query<Map<String, dynamic>> query = _teamsRef
+        .where('visibility', isEqualTo: 'public')
+        .where('status', isEqualTo: 'active');
+
+    if (city != null && city.trim().isNotEmpty) {
+      query = query.where('city', isEqualTo: city.trim());
     }
+    if (countryCode != null && countryCode.trim().isNotEmpty) {
+      query = query.where(
+        'countryCode',
+        isEqualTo: countryCode.trim().toUpperCase(),
+      );
+    }
+    return query;
+  }
 
-    final snapshot = await _teamsRef
-        .where('createdBy', isEqualTo: ownerUid)
-        .get();
-
-    final teams = snapshot.docs
-        .map((doc) => Team.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-        .toList();
-
-    teams.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return teams;
+  List<Team> _filterPublic(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    String query,
+  ) {
+    final needle = query.trim().toLowerCase();
+    return snapshot.docs
+        .map(_teamFromDoc)
+        .where((team) => team.isPublicAndActive)
+        .where((team) {
+          if (needle.isEmpty) return true;
+          return '${team.name} ${team.city} ${team.countryCode}'
+              .toLowerCase()
+              .contains(needle);
+        })
+        .toList()
+      ..sort(_byName);
   }
 
   Stream<List<Team>> watchPublicTeams({
@@ -67,46 +96,11 @@ class TeamRepository {
     String? countryCode,
     String query = '',
   }) {
-    if (Firebase.apps.isEmpty) {
-      return const Stream<List<Team>>.empty();
-    }
+    if (!_firebaseReady) return const Stream<List<Team>>.empty();
 
-    Query<Map<String, dynamic>> baseQuery = _teamsRef
-        .where('visibility', isEqualTo: 'public')
-        .where('status', isEqualTo: 'active');
-
-    if (city != null && city.trim().isNotEmpty) {
-      baseQuery = baseQuery.where('city', isEqualTo: city.trim());
-    }
-
-    if (countryCode != null && countryCode.trim().isNotEmpty) {
-      baseQuery = baseQuery.where(
-        'countryCode',
-        isEqualTo: countryCode.trim().toUpperCase(),
-      );
-    }
-
-    final trimmedQuery = query.trim();
-
-    return baseQuery.snapshots().map((snapshot) {
-      final teams = snapshot.docs
-          .map((doc) => Team.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-          .where((team) => team.isPublicAndActive)
-          .where((team) {
-            if (trimmedQuery.isEmpty) {
-              return true;
-            }
-            final haystack = '${team.name} ${team.city} ${team.countryCode}'
-                .toLowerCase();
-            return haystack.contains(trimmedQuery.toLowerCase());
-          })
-          .toList();
-
-      teams.sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
-      return teams;
-    });
+    return _publicQuery(city: city, countryCode: countryCode)
+        .snapshots()
+        .map((snapshot) => _filterPublic(snapshot, query));
   }
 
   Future<List<Team>> fetchPublicTeams({
@@ -114,60 +108,33 @@ class TeamRepository {
     String? countryCode,
     String query = '',
   }) async {
-    if (Firebase.apps.isEmpty) {
-      return const <Team>[];
-    }
+    if (!_firebaseReady) return const <Team>[];
 
-    Query<Map<String, dynamic>> baseQuery = _teamsRef
-        .where('visibility', isEqualTo: 'public')
-        .where('status', isEqualTo: 'active');
-
-    if (city != null && city.trim().isNotEmpty) {
-      baseQuery = baseQuery.where('city', isEqualTo: city.trim());
-    }
-
-    if (countryCode != null && countryCode.trim().isNotEmpty) {
-      baseQuery = baseQuery.where(
-        'countryCode',
-        isEqualTo: countryCode.trim().toUpperCase(),
-      );
-    }
-
-    final snapshot = await baseQuery.get();
-    final trimmedQuery = query.trim();
-
-    final teams = snapshot.docs
-        .map((doc) => Team.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-        .where((team) => team.isPublicAndActive)
-        .where((team) {
-          if (trimmedQuery.isEmpty) {
-            return true;
-          }
-          final haystack = '${team.name} ${team.city} ${team.countryCode}'
-              .toLowerCase();
-          return haystack.contains(trimmedQuery.toLowerCase());
-        })
-        .toList();
-
-    teams.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return teams;
+    final snapshot = await _publicQuery(
+      city: city,
+      countryCode: countryCode,
+    ).get();
+    return _filterPublic(snapshot, query);
   }
 
+  /// Legt Team UND Admin-Mitglied atomar in einem Batch an.
+  /// Vorher: zwei getrennte Writes -> schlug der zweite fehl, blieb ein Team
+  /// ohne Admin-Mitglied zurueck.
   Future<Team> createTeam({
     required String ownerUid,
     required Team team,
     String? ownerDisplayName,
     String? ownerEmail,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
-    final normalizedOwnerUid = ownerUid.trim();
-    final projectId = Firebase.app().options.projectId;
+    final uid = ownerUid.trim();
+    final now = DateTime.now().toUtc();
 
     final validatedTeam = team.copyWith(
-      createdBy: normalizedOwnerUid,
+      createdBy: uid,
       status: 'active',
       visibility: team.visibility.trim().toLowerCase(),
       organizationType: team.organizationType.trim().toLowerCase(),
@@ -175,13 +142,28 @@ class TeamRepository {
       city: team.city.trim(),
       description: team.description.trim(),
       name: team.name.trim(),
-      createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
+      createdAt: now,
+      updatedAt: now,
     );
     validatedTeam.validate();
 
-    final docRef = _teamsRef.doc();
-    final payload = <String, dynamic>{
+    final teamRef = _teamsRef.doc();
+    final memberRef = _membersRef(teamRef.id).doc(uid);
+
+    final member = TeamMember(
+      id: uid,
+      teamId: teamRef.id,
+      userId: uid,
+      displayName: ownerDisplayName?.trim() ?? '',
+      email: ownerEmail?.trim() ?? '',
+      role: TeamMemberRole.admin,
+      avatarPhotoUrl: '',
+      joinedAt: now,
+      updatedAt: now,
+    );
+
+    final batch = _firestore.batch();
+    batch.set(teamRef, <String, dynamic>{
       'name': validatedTeam.name,
       'description': validatedTeam.description,
       'city': validatedTeam.city,
@@ -190,77 +172,33 @@ class TeamRepository {
       'visibility': validatedTeam.visibility,
       'recruitingEnabled': validatedTeam.recruitingEnabled,
       'status': validatedTeam.status,
-      'createdBy': normalizedOwnerUid,
+      'createdBy': uid,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-    };
-
-    debugPrint(
-      'Attempting team creation: project=$projectId userUid=$normalizedOwnerUid payloadKeys=${payload.keys.toList()}',
-    );
+    });
+    batch.set(memberRef, member.toJson());
 
     try {
-      await docRef.set(payload);
+      await batch.commit();
     } on FirebaseException catch (error) {
-      debugPrint(
-        'Team creation failed: code=${error.code}; message=${error.message}; '
-        'project=$projectId; userUid=$normalizedOwnerUid',
-      );
+      debugPrint('Team creation failed: ${error.code} ${error.message}');
       rethrow;
-    } catch (error, stackTrace) {
-      debugPrint(
-        'Team creation failed unexpectedly: $error; '
-        'project=$projectId; userUid=$normalizedOwnerUid',
-      );
-      Error.throwWithStackTrace(error, stackTrace);
     }
 
-    // Add creator as admin member
-    final now = DateTime.now().toUtc();
-    final member = TeamMember(
-      id: normalizedOwnerUid,
-      teamId: docRef.id,
-      userId: normalizedOwnerUid,
-      displayName: ownerDisplayName?.trim() ?? '',
-      email: ownerEmail?.trim() ?? '',
-      role: TeamMemberRole.admin,
-      avatarPhotoUrl: '',
-      joinedAt: now,
-      updatedAt: now,
-    );
-    await _membersRef(docRef.id).doc(normalizedOwnerUid).set(member.toJson());
-
-    return validatedTeam.copyWith(
-      id: docRef.id,
-      createdBy: normalizedOwnerUid,
-      createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
-    );
+    return validatedTeam.copyWith(id: teamRef.id);
   }
 
   Future<Team?> fetchOwnedTeam({
     required String teamId,
     required String ownerUid,
   }) async {
-    if (Firebase.apps.isEmpty || ownerUid.trim().isEmpty) {
-      return null;
-    }
+    if (!_firebaseReady || ownerUid.trim().isEmpty) return null;
 
     final snapshot = await _teamsRef.doc(teamId).get();
-    if (!snapshot.exists) {
-      return null;
-    }
+    if (!snapshot.exists) return null;
 
-    final team = Team.fromJson({
-      ...snapshot.data() ?? {},
-      'id': snapshot.id,
-    }, snapshot.id);
-
-    if (team.createdBy != ownerUid.trim()) {
-      return null;
-    }
-
-    return team;
+    final team = _teamFromDoc(snapshot);
+    return team.createdBy == ownerUid.trim() ? team : null;
   }
 
   Future<Team> updateTeam({
@@ -268,19 +206,17 @@ class TeamRepository {
     required String teamId,
     required Team team,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
-    final currentTeam = await fetchOwnedTeam(
-      teamId: teamId,
-      ownerUid: ownerUid,
-    );
+    final currentTeam = await fetchOwnedTeam(teamId: teamId, ownerUid: ownerUid);
     if (currentTeam == null) {
       throw StateError('You can only edit your own teams.');
     }
 
     final validatedTeam = team.copyWith(
+      id: teamId,
       createdBy: currentTeam.createdBy,
       createdAt: currentTeam.createdAt,
       updatedAt: DateTime.now().toUtc(),
@@ -293,7 +229,10 @@ class TeamRepository {
     );
     validatedTeam.validate();
 
-    final payload = <String, dynamic>{
+    // createdBy / createdAt werden bewusst NICHT mitgeschickt: update() laesst
+    // sie unveraendert, und kein Timestamp-Rundtrip kann die Rules-Pruefung
+    // `createdAt == resource.data.createdAt` brechen.
+    await _teamsRef.doc(teamId).update(<String, dynamic>{
       'name': validatedTeam.name,
       'description': validatedTeam.description,
       'city': validatedTeam.city,
@@ -302,26 +241,18 @@ class TeamRepository {
       'visibility': validatedTeam.visibility,
       'recruitingEnabled': validatedTeam.recruitingEnabled,
       'status': validatedTeam.status,
-      'createdBy': currentTeam.createdBy,
-      'createdAt': Timestamp.fromDate(currentTeam.createdAt.toUtc()),
       'updatedAt': FieldValue.serverTimestamp(),
-    };
+    });
 
-    await _teamsRef.doc(teamId).update(payload);
-
-    return validatedTeam.copyWith(
-      id: teamId,
-      createdBy: currentTeam.createdBy,
-      createdAt: currentTeam.createdAt,
-      updatedAt: DateTime.now().toUtc(),
-    );
+    return validatedTeam;
   }
 
+  /// Loescht Subcollections mit, Firestore loescht sie nicht automatisch.
   Future<void> deleteTeam({
     required String ownerUid,
     required String teamId,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
@@ -330,93 +261,101 @@ class TeamRepository {
       throw StateError('You can only delete your own teams.');
     }
 
+    await _deleteCollection(_trainingTimesRef(teamId));
+    await _deleteCollection(_messagesRef(teamId));
+    await _deleteCollection(_membersRef(teamId));
     await _teamsRef.doc(teamId).delete();
   }
 
-  Future<Team?> fetchTeam(String teamId) async {
-    if (Firebase.apps.isEmpty) {
-      return null;
+  Future<void> _deleteCollection(
+    CollectionReference<Map<String, dynamic>> ref,
+  ) async {
+    while (true) {
+      final snapshot = await ref.limit(400).get();
+      if (snapshot.docs.isEmpty) return;
+
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
     }
+  }
+
+  Future<Team?> fetchTeam(String teamId) async {
+    if (!_firebaseReady) return null;
 
     final snapshot = await _teamsRef.doc(teamId).get();
-    if (!snapshot.exists) {
-      return null;
-    }
+    if (!snapshot.exists) return null;
 
-    final team = Team.fromJson({
-      ...snapshot.data() ?? {},
-      'id': snapshot.id,
-    }, snapshot.id);
+    final team = _teamFromDoc(snapshot);
     return team.isPublicAndActive ? team : null;
   }
 
   Future<Team?> fetchTeamById(String teamId) async {
-    if (Firebase.apps.isEmpty) {
-      return null;
-    }
+    if (!_firebaseReady) return null;
 
     final snapshot = await _teamsRef.doc(teamId).get();
-    if (!snapshot.exists) {
-      return null;
-    }
-
-    return Team.fromJson({
-      ...snapshot.data() ?? {},
-      'id': snapshot.id,
-    }, snapshot.id);
+    if (!snapshot.exists) return null;
+    return _teamFromDoc(snapshot);
   }
 
-  // Training Times
+  // ---------------------------------------------------------------------------
+  // Training times
+  // Sortierung clientseitig: orderBy(dayOfWeek).orderBy(startTime) braucht
+  // einen Composite-Index und der Stream lief sonst in failed-precondition.
+  // ---------------------------------------------------------------------------
+
+  static int _minutes(TrainingTime t) => t.startTime.hour * 60 + t.startTime.minute;
+
+  static int _byDayAndStart(TrainingTime a, TrainingTime b) {
+    final day = a.dayOfWeek.compareTo(b.dayOfWeek);
+    return day != 0 ? day : _minutes(a).compareTo(_minutes(b));
+  }
+
   Stream<List<TrainingTime>> watchTrainingTimes(String teamId) {
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
+    if (!_firebaseReady || teamId.trim().isEmpty) {
       return const Stream<List<TrainingTime>>.empty();
     }
 
-    return _trainingTimesRef(teamId)
-        .orderBy('dayOfWeek')
-        .orderBy('startTime')
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) =>
-              TrainingTime.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-          .toList();
-    });
+    return _trainingTimesRef(teamId).snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => TrainingTime.fromJson(doc.data(), doc.id))
+          .toList()
+        ..sort(_byDayAndStart),
+    );
   }
 
   Future<List<TrainingTime>> fetchTrainingTimes(String teamId) async {
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
-      return const <TrainingTime>[];
-    }
+    if (!_firebaseReady || teamId.trim().isEmpty) return const <TrainingTime>[];
 
-    final snapshot = await _trainingTimesRef(teamId)
-        .orderBy('dayOfWeek')
-        .orderBy('startTime')
-        .get();
-
+    final snapshot = await _trainingTimesRef(teamId).get();
     return snapshot.docs
-        .map((doc) =>
-            TrainingTime.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-        .toList();
+        .map((doc) => TrainingTime.fromJson(doc.data(), doc.id))
+        .toList()
+      ..sort(_byDayAndStart);
   }
 
   Future<TrainingTime> createTrainingTime({
     required String teamId,
     required TrainingTime trainingTime,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
+    final now = DateTime.now().toUtc();
     final validated = trainingTime.copyWith(
       teamId: teamId,
-      createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
+      createdAt: now,
+      updatedAt: now,
     );
+    if (!validated.isValid) {
+      throw ArgumentError('Training time is invalid.');
+    }
 
     final docRef = _trainingTimesRef(teamId).doc();
     await docRef.set(validated.toJson());
-
     return validated.copyWith(id: docRef.id);
   }
 
@@ -424,13 +363,27 @@ class TeamRepository {
     required String teamId,
     required TrainingTime trainingTime,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
-    final validated = trainingTime.copyWith(updatedAt: DateTime.now().toUtc());
-    await _trainingTimesRef(teamId).doc(trainingTime.id).update(validated.toJson());
+    final validated = trainingTime.copyWith(
+      teamId: teamId,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    if (!validated.isValid) {
+      throw ArgumentError('Training time is invalid.');
+    }
 
+    // Nur veraenderbare Felder schreiben (createdAt bleibt unberuehrt).
+    await _trainingTimesRef(teamId).doc(trainingTime.id).update(<String, dynamic>{
+      'dayOfWeek': validated.dayOfWeek,
+      'startTime': validated.startTimeString,
+      'endTime': validated.endTimeString,
+      'location': validated.location,
+      'notes': validated.notes,
+      'updatedAt': Timestamp.fromDate(validated.updatedAt),
+    });
     return validated;
   }
 
@@ -438,122 +391,185 @@ class TeamRepository {
     required String teamId,
     required String trainingTimeId,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
-
     await _trainingTimesRef(teamId).doc(trainingTimeId).delete();
   }
 
-  // Team Members
+  // ---------------------------------------------------------------------------
+  // Members
+  // orderBy('role').orderBy('displayName') brauchte ebenfalls einen
+  // Composite-Index und sortierte Rollen alphabetisch (admin, coach, pending,
+  // player). Jetzt clientseitig: admin > coach > player > pending.
+  // ---------------------------------------------------------------------------
+
+  static int _byRoleAndName(TeamMember a, TeamMember b) {
+    final role = a.role.index.compareTo(b.role.index);
+    return role != 0
+        ? role
+        : a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+  }
+
   Stream<List<TeamMember>> watchMembers(String teamId) {
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
+    if (!_firebaseReady || teamId.trim().isEmpty) {
       return const Stream<List<TeamMember>>.empty();
     }
 
-    return _membersRef(teamId)
-        .orderBy('role')
-        .orderBy('displayName')
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) =>
-              TeamMember.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-          .toList();
-    });
+    return _membersRef(teamId).snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => TeamMember.fromJson(doc.data(), doc.id))
+          .toList()
+        ..sort(_byRoleAndName),
+    );
   }
 
   Future<List<TeamMember>> fetchMembers(String teamId) async {
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
-      return const <TeamMember>[];
-    }
+    if (!_firebaseReady || teamId.trim().isEmpty) return const <TeamMember>[];
 
-    final snapshot = await _membersRef(teamId)
-        .orderBy('role')
-        .orderBy('displayName')
-        .get();
-
+    final snapshot = await _membersRef(teamId).get();
     return snapshot.docs
-        .map((doc) =>
-            TeamMember.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-        .toList();
+        .map((doc) => TeamMember.fromJson(doc.data(), doc.id))
+        .toList()
+      ..sort(_byRoleAndName);
   }
 
   Future<TeamMember?> fetchMember(String teamId, String userId) async {
-    debugPrint('🔍 [TeamRepository] fetchMember called: teamId=$teamId, userId=$userId');
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty || userId.trim().isEmpty) {
-      debugPrint('🔍 [TeamRepository] fetchMember: empty params, returning null');
+    if (!_firebaseReady || teamId.trim().isEmpty || userId.trim().isEmpty) {
       return null;
     }
 
     try {
-      debugPrint('🔍 [TeamRepository] fetchMember: getting doc...');
       final doc = await _membersRef(teamId).doc(userId).get();
-      debugPrint('🔍 [TeamRepository] fetchMember: doc exists=${doc.exists}, data=${doc.data()}');
-
-      if (!doc.exists) {
-        debugPrint('🔍 [TeamRepository] fetchMember: document does not exist');
-        return null;
-      }
-
-      final member = TeamMember.fromJson({...doc.data()!, 'id': doc.id}, doc.id);
-      debugPrint('🔍 [TeamRepository] fetchMember: parsed member=${member}');
-      return member;
-    } catch (e, stack) {
-      debugPrint('🔍 [TeamRepository] fetchMember ERROR: $e');
-      debugPrint('🔍 [TeamRepository] Stack: $stack');
+      if (!doc.exists) return null;
+      return TeamMember.fromJson(doc.data()!, doc.id);
+    } on FirebaseException catch (e) {
+      debugPrint('fetchMember failed: ${e.code}');
       return null;
     }
+  }
+
+  /// Repariert Teams, deren Admin-Mitglied fehlt (z.B. weil das alte
+  /// createTeam() an den Rules gescheitert ist). Nur fuer den Ersteller.
+  Future<TeamMember> ensureOwnerMember({
+    required Team team,
+    required String displayName,
+    required String email,
+    String avatarPhotoUrl = '',
+  }) async {
+    final uid = team.createdBy;
+    final existing = await fetchMember(team.id, uid);
+    if (existing != null) return existing;
+
+    final now = DateTime.now().toUtc();
+    final member = TeamMember(
+      id: uid,
+      teamId: team.id,
+      userId: uid,
+      displayName: displayName.trim(),
+      email: email.trim(),
+      role: TeamMemberRole.admin,
+      avatarPhotoUrl: avatarPhotoUrl,
+      joinedAt: now,
+      updatedAt: now,
+    );
+    await _membersRef(team.id).doc(uid).set(member.toJson());
+    return member;
+  }
+
+  /// Sucht einen Nutzer anhand der E-Mail in `users` und liefert ihn als
+  /// (noch nicht gespeichertes) TeamMember.
+  Future<TeamMember?> buildMemberFromEmail({
+    required String teamId,
+    required String email,
+    required TeamMemberRole role,
+  }) async {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty) return null;
+
+    var snapshot = await _firestore
+        .collection('users')
+        .where('email', isEqualTo: trimmed)
+        .limit(1)
+        .get();
+    if (snapshot.docs.isEmpty && trimmed != trimmed.toLowerCase()) {
+      snapshot = await _firestore
+          .collection('users')
+          .where('email', isEqualTo: trimmed.toLowerCase())
+          .limit(1)
+          .get();
+    }
+    if (snapshot.docs.isEmpty) return null;
+
+    final doc = snapshot.docs.first;
+    final data = doc.data();
+    final now = DateTime.now().toUtc();
+
+    return TeamMember(
+      id: doc.id,
+      teamId: teamId,
+      userId: doc.id,
+      displayName: (data['displayName'] as String?)?.trim() ?? '',
+      email: (data['email'] as String?)?.trim() ?? trimmed,
+      role: role,
+      avatarPhotoUrl: (data['avatarPhotoUrl'] as String?)?.trim() ?? '',
+      joinedAt: now,
+      updatedAt: now,
+    );
   }
 
   Future<TeamMember> addMember({
     required String teamId,
     required TeamMember member,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
+    final now = DateTime.now().toUtc();
     final validated = member.copyWith(
+      id: member.userId,
       teamId: teamId,
-      joinedAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
+      joinedAt: now,
+      updatedAt: now,
     );
 
-    final docRef = _membersRef(teamId).doc(member.userId);
-    await docRef.set(validated.toJson());
-
-    return validated.copyWith(id: docRef.id);
+    await _membersRef(teamId).doc(member.userId).set(validated.toJson());
+    return validated;
   }
 
   Future<TeamMember> updateMember({
     required String teamId,
     required TeamMember member,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
-    final validated = member.copyWith(updatedAt: DateTime.now().toUtc());
-    await _membersRef(teamId).doc(member.id).update(validated.toJson());
-
-    return validated;
+    final updatedAt = DateTime.now().toUtc();
+    await _membersRef(teamId).doc(member.id).update(<String, dynamic>{
+      'role': member.role.name,
+      'updatedAt': Timestamp.fromDate(updatedAt),
+    });
+    return member.copyWith(updatedAt: updatedAt);
   }
 
   Future<void> removeMember({
     required String teamId,
     required String memberId,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
-
     await _membersRef(teamId).doc(memberId).delete();
   }
 
-  // Team Messages
+  // ---------------------------------------------------------------------------
+  // Messages
+  // ---------------------------------------------------------------------------
+
   Stream<List<TeamMessage>> watchMessages(String teamId, {int limit = 50}) {
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
+    if (!_firebaseReady || teamId.trim().isEmpty) {
       return const Stream<List<TeamMessage>>.empty();
     }
 
@@ -561,51 +577,49 @@ class TeamRepository {
         .orderBy('createdAt', descending: true)
         .limit(limit)
         .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) =>
-              TeamMessage.fromJson({...doc.data(), 'id': doc.id}, doc.id))
-          .toList()
-        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    });
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => TeamMessage.fromJson(doc.data(), doc.id))
+              .toList()
+            ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+        );
   }
 
   Future<List<TeamMessage>> fetchMessages(String teamId, {int limit = 50}) async {
-    if (Firebase.apps.isEmpty || teamId.trim().isEmpty) {
-      return const <TeamMessage>[];
-    }
+    if (!_firebaseReady || teamId.trim().isEmpty) return const <TeamMessage>[];
 
     final snapshot = await _messagesRef(teamId)
         .orderBy('createdAt', descending: true)
         .limit(limit)
         .get();
 
-    final messages = snapshot.docs
-        .map((doc) =>
-            TeamMessage.fromJson({...doc.data(), 'id': doc.id}, doc.id))
+    return snapshot.docs
+        .map((doc) => TeamMessage.fromJson(doc.data(), doc.id))
         .toList()
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-
-    return messages;
   }
 
   Future<TeamMessage> sendMessage({
     required String teamId,
     required TeamMessage message,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
+    final now = DateTime.now().toUtc();
     final validated = message.copyWith(
       teamId: teamId,
-      createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
+      content: message.content.trim(),
+      createdAt: now,
+      updatedAt: now,
     );
+    if (!validated.isValid) {
+      throw ArgumentError('Message is invalid.');
+    }
 
     final docRef = _messagesRef(teamId).doc();
     await docRef.set(validated.toJson());
-
     return validated.copyWith(id: docRef.id);
   }
 
@@ -613,16 +627,25 @@ class TeamRepository {
     required String teamId,
     required TeamMessage message,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
 
     final validated = message.copyWith(
+      content: message.content.trim(),
       updatedAt: DateTime.now().toUtc(),
       isEdited: true,
     );
-    await _messagesRef(teamId).doc(message.id).update(validated.toJson());
+    if (!validated.isValid) {
+      throw ArgumentError('Message is invalid.');
+    }
 
+    // Nur diese drei Felder; die Rules erlauben nichts anderes.
+    await _messagesRef(teamId).doc(message.id).update(<String, dynamic>{
+      'content': validated.content,
+      'isEdited': true,
+      'updatedAt': Timestamp.fromDate(validated.updatedAt),
+    });
     return validated;
   }
 
@@ -630,10 +653,9 @@ class TeamRepository {
     required String teamId,
     required String messageId,
   }) async {
-    if (Firebase.apps.isEmpty) {
+    if (!_firebaseReady) {
       throw StateError('Firebase is not initialized for this platform.');
     }
-
     await _messagesRef(teamId).doc(messageId).delete();
   }
 }

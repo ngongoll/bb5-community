@@ -14,12 +14,18 @@ class TeamMessagesTab extends ConsumerStatefulWidget {
     required this.onSendMessage,
     required this.onEditMessage,
     required this.onDeleteMessage,
+    this.canModerate = false,
   });
 
   final String teamId;
   final String? currentUserId;
   final bool canPostMessages;
-  final void Function(String) onSendMessage;
+
+  /// admin/coach duerfen fremde Nachrichten loeschen (Rules erlauben das).
+  final bool canModerate;
+
+  /// Gibt true zurueck, wenn die Nachricht gesendet wurde.
+  final Future<bool> Function(String) onSendMessage;
   final void Function(TeamMessage) onEditMessage;
   final void Function(String) onDeleteMessage;
 
@@ -29,6 +35,16 @@ class TeamMessagesTab extends ConsumerStatefulWidget {
 
 class _TeamMessagesTabState extends ConsumerState<TeamMessagesTab> {
   final _messageController = TextEditingController();
+  late final Stream<List<TeamMessage>> _stream;
+  bool _isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = ref
+        .read(teamRepositoryProvider)
+        .watchMessages(widget.teamId, limit: 100);
+  }
 
   @override
   void dispose() {
@@ -36,44 +52,51 @@ class _TeamMessagesTabState extends ConsumerState<TeamMessagesTab> {
     super.dispose();
   }
 
-  void _submitMessage() {
+  Future<void> _submitMessage() async {
     final text = _messageController.text.trim();
-    if (text.isNotEmpty) {
-      widget.onSendMessage(text);
-      _messageController.clear();
-    }
+    if (text.isEmpty || _isSending) return;
+
+    setState(() => _isSending = true);
+    // Text erst nach erfolgreichem Senden loeschen, sonst geht er bei einem
+    // Fehler (z.B. permission-denied) verloren.
+    final ok = await widget.onSendMessage(text);
+    if (!mounted) return;
+    if (ok) _messageController.clear();
+    setState(() => _isSending = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     return Column(
       children: [
         Expanded(
           child: StreamBuilder<List<TeamMessage>>(
-            stream: ref
-                .read(teamRepositoryProvider)
-                .watchMessages(widget.teamId, limit: 100),
+            stream: _stream,
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
               if (snapshot.hasError) {
                 return Center(child: Text('Error: ${snapshot.error}'));
               }
-              final messages = snapshot.data ?? const <TeamMessage>[];
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              // Aelteste zuerst im Stream; mit reverse:true steht die neueste
+              // Nachricht unten und die Liste startet dort.
+              final messages = snapshot.data!.reversed.toList();
 
               return ListView.separated(
+                reverse: true,
                 padding: const EdgeInsets.all(16),
                 itemCount: messages.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final message = messages[index];
+                  final isOwn = message.authorId == widget.currentUserId;
                   return _MessageCard(
                     message: message,
-                    isOwn: message.authorId == widget.currentUserId,
+                    canEdit: isOwn,
+                    canDelete: isOwn || widget.canModerate,
                     onEdit: () => widget.onEditMessage(message),
                     onDelete: () => widget.onDeleteMessage(message.id),
                   );
@@ -86,6 +109,7 @@ class _TeamMessagesTabState extends ConsumerState<TeamMessagesTab> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: TextField(
@@ -94,16 +118,19 @@ class _TeamMessagesTabState extends ConsumerState<TeamMessagesTab> {
                       labelText: l10n.teamMessagePlaceholder,
                       border: const OutlineInputBorder(),
                     ),
-                    onSubmitted: (_) => _submitMessage(),
-                    maxLines: null,
+                    minLines: 1,
+                    maxLines: 4,
                     maxLength: 2000,
                   ),
                 ),
                 const SizedBox(width: 12),
-                FilledButton.icon(
-                  onPressed: _submitMessage,
-                  icon: const Icon(Icons.send_rounded),
-                  label: Text(l10n.teamMessageSendAction ?? 'Send'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: FilledButton.icon(
+                    onPressed: _isSending ? null : _submitMessage,
+                    icon: const Icon(Icons.send_rounded),
+                    label: Text(l10n.teamMessageSendAction),
+                  ),
                 ),
               ],
             ),
@@ -116,13 +143,15 @@ class _TeamMessagesTabState extends ConsumerState<TeamMessagesTab> {
 class _MessageCard extends StatelessWidget {
   const _MessageCard({
     required this.message,
-    required this.isOwn,
+    required this.canEdit,
+    required this.canDelete,
     required this.onEdit,
     required this.onDelete,
   });
 
   final TeamMessage message;
-  final bool isOwn;
+  final bool canEdit;
+  final bool canDelete;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -145,9 +174,11 @@ class _MessageCard extends StatelessWidget {
                       ? NetworkImage(message.authorAvatarUrl)
                       : null,
                   child: message.authorAvatarUrl.isEmpty
-                      ? Text(message.authorName.isNotEmpty
-                          ? message.authorName[0].toUpperCase()
-                          : '?')
+                      ? Text(
+                          message.authorName.isNotEmpty
+                              ? message.authorName[0].toUpperCase()
+                              : '?',
+                        )
                       : null,
                 ),
                 const SizedBox(width: 8),
@@ -155,34 +186,34 @@ class _MessageCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        message.authorName,
-                        style: theme.textTheme.titleSmall,
-                      ),
+                      Text(message.authorName, style: theme.textTheme.titleSmall),
                       Text(
                         '${message.createdAt.toLocal().toString().substring(0, 16)}'
                         '${message.isEdited ? ' \u2022 ${l10n.teamMessageEditedLabel}' : ''}',
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                if (isOwn)
+                if (canEdit || canDelete)
                   PopupMenuButton<String>(
                     onSelected: (value) {
                       if (value == 'edit') onEdit();
                       if (value == 'delete') onDelete();
                     },
                     itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Text(l10n.teamMessageEditTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text(l10n.teamMessageDeleteTitle),
-                      ),
+                      if (canEdit)
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(l10n.teamMessageEditTitle),
+                        ),
+                      if (canDelete)
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(l10n.teamMessageDeleteTitle),
+                        ),
                     ],
                   ),
               ],
