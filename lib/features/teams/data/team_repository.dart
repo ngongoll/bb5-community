@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -241,10 +244,37 @@ class TeamRepository {
       'visibility': validatedTeam.visibility,
       'recruitingEnabled': validatedTeam.recruitingEnabled,
       'status': validatedTeam.status,
+      'logoUrl': validatedTeam.logoUrl,
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
     return validatedTeam;
+  }
+
+  /// Laedt das (bereits verkleinerte) Logo hoch und liefert die Download-URL.
+  /// Eindeutiger Dateiname pro Upload -> kein veralteter Cache nach Austausch.
+  Future<String> uploadTeamLogo({
+    required String ownerUid,
+    required String teamId,
+    required Uint8List bytes,
+    required String contentType,
+    required String extension,
+  }) async {
+    final ref = FirebaseStorage.instance.ref(
+      'teamLogos/$ownerUid/$teamId/logo_${DateTime.now().millisecondsSinceEpoch}.$extension',
+    );
+    await ref.putData(bytes, SettableMetadata(contentType: contentType));
+    return ref.getDownloadURL();
+  }
+
+  /// Best effort: ein verwaistes Logo ist ein kleines Problem, kein Fehler.
+  Future<void> deleteLogoByUrl(String url) async {
+    if (url.trim().isEmpty) return;
+    try {
+      await FirebaseStorage.instance.refFromURL(url).delete();
+    } catch (e) {
+      debugPrint('deleteLogoByUrl failed: $e');
+    }
   }
 
   /// Loescht Subcollections mit, Firestore loescht sie nicht automatisch.
@@ -261,6 +291,7 @@ class TeamRepository {
       throw StateError('You can only delete your own teams.');
     }
 
+    await deleteLogoByUrl(team.logoUrl);
     await _deleteCollection(_trainingTimesRef(teamId));
     await _deleteCollection(_messagesRef(teamId));
     await _deleteCollection(_membersRef(teamId));

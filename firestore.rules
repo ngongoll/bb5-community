@@ -112,8 +112,10 @@ service cloud.firestore {
         return teamData.keys().hasOnly([
           'name', 'description', 'city', 'countryCode', 'organizationType',
           'visibility', 'recruitingEnabled', 'status', 'createdBy',
-          'createdAt', 'updatedAt'
+          'createdAt', 'updatedAt', 'logoUrl'
         ])
+          && (!('logoUrl' in teamData)
+              || (teamData.logoUrl is string && teamData.logoUrl.size() <= 600))
           && teamData.name is string
           && teamData.name.trim().size() >= 2
           && teamData.name.trim().size() <= 80

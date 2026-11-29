@@ -566,6 +566,14 @@ class TeamCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
+              if (team.logoUrl.isNotEmpty) ...[
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  backgroundImage: NetworkImage(team.logoUrl),
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

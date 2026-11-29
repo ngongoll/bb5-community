@@ -14,6 +14,7 @@ class Team {
     required this.createdBy,
     required this.createdAt,
     required this.updatedAt,
+    this.logoUrl = '',
   });
 
   final String id;
@@ -28,6 +29,7 @@ class Team {
   final String createdBy;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String logoUrl;
 
   static const maxNameLength = 80;
   static const maxDescriptionLength = 1000;
@@ -55,6 +57,7 @@ class Team {
       createdBy: '',
       createdAt: now,
       updatedAt: now,
+      logoUrl: '',
     );
   }
 
@@ -75,6 +78,7 @@ class Team {
       recruitingEnabled: json['recruitingEnabled'] as bool? ?? false,
       status: (json['status'] as String?)?.trim().toLowerCase() ?? 'inactive',
       createdBy: (json['createdBy'] as String?)?.trim() ?? '',
+      logoUrl: (json['logoUrl'] as String?)?.trim() ?? '',
       createdAt: createdAtValue is DateTime
           ? createdAtValue
           : (createdAtValue is Timestamp
@@ -99,6 +103,7 @@ class Team {
       'recruitingEnabled': recruitingEnabled,
       'status': status,
       'createdBy': createdBy,
+      'logoUrl': logoUrl,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -117,6 +122,7 @@ class Team {
     String? createdBy,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? logoUrl,
   }) {
     return Team(
       id: id ?? this.id,
@@ -131,6 +137,7 @@ class Team {
       createdBy: createdBy ?? this.createdBy,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      logoUrl: logoUrl ?? this.logoUrl,
     );
   }
 
