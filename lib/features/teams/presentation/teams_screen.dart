@@ -563,14 +563,22 @@ class TeamCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
           child: Row(
             children: [
+              const SizedBox(width: 16),
               if (team.logoUrl.isNotEmpty) ...[
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  backgroundImage: NetworkImage(team.logoUrl),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox.square(
+                    dimension: 55,
+                    child: Image.network(
+                      team.logoUrl,
+                      fit: BoxFit.cover,
+                      width: 55,
+                      height: 55,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
               ],
@@ -578,36 +586,31 @@ class TeamCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      team.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Text(
-                            team.name,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
                         if (showOwnerBadge)
                           Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: Chip(
-                              label: Text(l10n.teamOwnerBadge),
-                              labelStyle: theme.textTheme.labelSmall,
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Icon(
+                              Icons.supervisor_account,
+                              size: 16,
+                              color: theme.colorScheme.primary,
                             ),
                           ),
                         if (team.recruitingEnabled)
-                          Padding(
-                            padding: EdgeInsets.only(left: showOwnerBadge ? 8 : 0),
-                            child: Chip(
-                              label: Text(l10n.teamRecruitingOpen),
-                              labelStyle: theme.textTheme.labelSmall,
-                            ),
+                          Icon(
+                            Icons.group_add,
+                            size: 16,
+                            color: theme.colorScheme.primary,
                           ),
-                        if (actionMenu != null) ...[
-                          const SizedBox(width: 8),
-                          actionMenu,
-                        ],
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -632,10 +635,7 @@ class TeamCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 16),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              if (actionMenu != null) actionMenu,
             ],
           ),
         ),
