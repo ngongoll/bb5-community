@@ -18,6 +18,7 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/learning/presentation/learning_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/teams/presentation/create_team_screen.dart';
+import '../features/teams/presentation/team_edit_screen.dart';
 import '../features/teams/presentation/teams_screen.dart';
 import '../l10n/app_localizations.dart';
 import 'app_shell.dart';
@@ -64,6 +65,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final teamId = state.pathParameters['teamId'];
           return CreateTeamScreen(teamId: teamId);
+        },
+      ),
+      GoRoute(
+        path: '/teams/:teamId',
+        builder: (context, state) {
+          final teamId = state.pathParameters['teamId'];
+          return TeamEditScreen(teamId: teamId!);
         },
       ),
       GoRoute(

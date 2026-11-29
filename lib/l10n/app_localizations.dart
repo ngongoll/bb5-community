@@ -1273,6 +1273,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Community updated'**
   String get communityUpdated;
+
+  /// No description provided for @retryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryAction;
+
+  /// No description provided for @teamTabInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get teamTabInfo;
+
+  /// No description provided for @teamTabTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get teamTabTraining;
+
+  /// No description provided for @teamTabMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get teamTabMembers;
+
+  /// No description provided for @teamTabMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get teamTabMessages;
+
+  /// No description provided for @teamInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team information'**
+  String get teamInfoTitle;
+
+  /// No description provided for @teamTrainingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Training times'**
+  String get teamTrainingTitle;
+
+  /// No description provided for @teamTrainingAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add training time'**
+  String get teamTrainingAddTitle;
+
+  /// No description provided for @teamTrainingEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit training time'**
+  String get teamTrainingEditTitle;
+
+  /// No description provided for @teamTrainingAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add training'**
+  String get teamTrainingAddAction;
+
+  /// No description provided for @teamTrainingEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'No training times yet.'**
+  String get teamTrainingEmptyState;
+
+  /// No description provided for @teamTrainingDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get teamTrainingDayLabel;
+
+  /// No description provided for @teamTrainingToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get teamTrainingToLabel;
+
+  /// No description provided for @teamTrainingLocationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get teamTrainingLocationLabel;
+
+  /// No description provided for @teamTrainingNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get teamTrainingNotesLabel;
+
+  /// No description provided for @teamTrainingDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete training?'**
+  String get teamTrainingDeleteTitle;
+
+  /// No description provided for @teamTrainingDeleteContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently delete this training time.'**
+  String get teamTrainingDeleteContent;
+
+  /// No description provided for @teamMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team members'**
+  String get teamMembersTitle;
+
+  /// No description provided for @teamMemberAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add member'**
+  String get teamMemberAddTitle;
+
+  /// No description provided for @teamMemberAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add member'**
+  String get teamMemberAddAction;
+
+  /// No description provided for @teamMemberEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get teamMemberEmailLabel;
+
+  /// No description provided for @teamMemberRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get teamMemberRoleLabel;
+
+  /// No description provided for @teamMembersEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'No members yet.'**
+  String get teamMembersEmptyState;
+
+  /// No description provided for @teamMemberRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member?'**
+  String get teamMemberRemoveTitle;
+
+  /// No description provided for @teamMemberRemoveContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to remove this member?'**
+  String get teamMemberRemoveContent;
+
+  /// No description provided for @teamMemberRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get teamMemberRemoveAction;
+
+  /// No description provided for @teamMessagePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message...'**
+  String get teamMessagePlaceholder;
+
+  /// No description provided for @teamMessageEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get teamMessageEditTitle;
+
+  /// No description provided for @teamMessageEditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get teamMessageEditLabel;
+
+  /// No description provided for @teamMessageDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message?'**
+  String get teamMessageDeleteTitle;
+
+  /// No description provided for @teamMessageDeleteContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently delete this message.'**
+  String get teamMessageDeleteContent;
+
+  /// No description provided for @teamMessageEditedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get teamMessageEditedLabel;
+
+  /// No description provided for @cancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelAction;
+
+  /// No description provided for @saveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveAction;
+
+  /// No description provided for @deleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteAction;
+
+  /// No description provided for @inviteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get inviteAction;
+
+  /// No description provided for @removeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeAction;
 }
 
 class _AppLocalizationsDelegate

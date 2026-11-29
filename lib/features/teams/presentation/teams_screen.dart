@@ -24,7 +24,6 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
   String _searchQuery = '';
   String _cityFilter = '';
   String _countryFilter = '';
-  String? _selectedTeamId;
 
   @override
   void dispose() {
@@ -50,15 +49,6 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
 
     final repository = ref.read(teamRepositoryProvider);
     return repository.watchMyTeams(userId);
-  }
-
-  Team? _selectedTeam(List<Team> teams) {
-    for (final team in teams) {
-      if (team.id == _selectedTeamId) {
-        return team;
-      }
-    }
-    return null;
   }
 
   Widget _buildCreateTeamButton({bool fullWidth = false, UserProfile? currentProfile}) {
@@ -201,7 +191,7 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
 
         return Card(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -209,9 +199,12 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: Text(
-                        l10n.myTeamsSectionTitle,
-                        style: theme.textTheme.titleLarge,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          l10n.myTeamsSectionTitle,
+                          style: theme.textTheme.titleLarge,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -221,27 +214,27 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
                 Column(
                   children: [
-                    for (final team in teams)
+                    for (var i = 0; i < teams.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: 0),
                         child: TeamCard(
-                          team: team,
-                          isSelected: _selectedTeamId == team.id,
+                          team: teams[i],
                           showOwnerBadge: true,
+                          isOdd: i.isOdd,
                           onEdit: () {
-                            context.push('/teams/${team.id}/edit');
+                            context.push('/teams/${teams[i].id}/edit');
                           },
                           onDelete: () async {
+                            final currentTeam = teams[i];
                             final confirmed = await showDialog<bool>(
                               context: context,
                               builder: (context) {
                                 return AlertDialog(
                                   title: Text(l10n.teamDeleteDialogTitle),
                                   content: Text(
-                                    l10n.teamDeleteDialogContent(team.name),
+                                    l10n.teamDeleteDialogContent(currentTeam.name),
                                   ),
                                   actions: [
                                     TextButton(
@@ -277,34 +270,25 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                                   .read(teamRepositoryProvider)
                                   .deleteTeam(
                                     ownerUid: user.uid,
-                                    teamId: team.id,
+                                    teamId: currentTeam.id,
                                   );
-
-                              if (!mounted) return;
-                              setState(() {
-                                _selectedTeamId = null;
-                              });
                             } catch (_) {
                               if (!mounted) return;
                             }
                           },
                           onTap: () {
-                            setState(() {
-                              _selectedTeamId = _selectedTeamId == team.id
-                                  ? null
-                                  : team.id;
-                            });
+                            context.push('/teams/${teams[i].id}');
                           },
                         ),
                       ),
                   ],
-                ),
-              ],
+),
+],
+              ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
   }
 
   Widget _buildPublicTeamsSection(BuildContext context, AppLocalizations l10n) {
@@ -314,7 +298,6 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
       stream: _watchPublicTeams(),
       builder: (context, snapshot) {
         final teams = snapshot.data ?? const <Team>[];
-        final selectedTeam = _selectedTeam(teams);
 
         if (snapshot.hasError) {
           return Card(
@@ -430,24 +413,18 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
             else
               Column(
                 children: [
-                  for (final team in teams)
+                  for (var i = 0; i < teams.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: TeamCard(
-                        team: team,
-                        isSelected: _selectedTeamId == team.id,
+                        team: teams[i],
                         showOwnerBadge: false,
+                        isOdd: i.isOdd,
                         onTap: () {
-                          setState(() {
-                            _selectedTeamId = _selectedTeamId == team.id
-                                ? null
-                                : team.id;
-                          });
+                          context.push('/teams/${teams[i].id}');
                         },
                       ),
                     ),
-                  if (selectedTeam != null) const SizedBox(height: 12),
-                  if (selectedTeam != null) TeamDetailCard(team: selectedTeam),
                 ],
               ),
           ],
@@ -522,17 +499,17 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
 class TeamCard extends StatelessWidget {
   const TeamCard({
     required this.team,
-    required this.isSelected,
     required this.onTap,
     this.showOwnerBadge = false,
     this.onEdit,
     this.onDelete,
+    this.isOdd = false,
     super.key,
   });
 
   final Team team;
-  final bool isSelected;
   final bool showOwnerBadge;
+  final bool isOdd;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback onTap;
@@ -564,51 +541,79 @@ class TeamCard extends StatelessWidget {
           )
         : null;
 
-    return Card(
-      color: isSelected
-          ? theme.colorScheme.primaryContainer
-          : theme.colorScheme.surface,
+    final backgroundColor = isOdd
+        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+        : theme.colorScheme.surface;
+
+    return Material(
+      color: backgroundColor,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: Container(
+          color: backgroundColor,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(team.name, style: theme.textTheme.titleLarge),
-                  ),
-                  if (showOwnerBadge)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Chip(label: Text(l10n.teamOwnerBadge)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            team.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (showOwnerBadge)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Chip(
+                              label: Text(l10n.teamOwnerBadge),
+                              labelStyle: theme.textTheme.labelSmall,
+                            ),
+                          ),
+                        if (team.recruitingEnabled)
+                          Padding(
+                            padding: EdgeInsets.only(left: showOwnerBadge ? 8 : 0),
+                            child: Chip(
+                              label: Text(l10n.teamRecruitingOpen),
+                              labelStyle: theme.textTheme.labelSmall,
+                            ),
+                          ),
+                        if (actionMenu != null) ...[
+                          const SizedBox(width: 8),
+                          actionMenu,
+                        ],
+                      ],
                     ),
-                  if (team.recruitingEnabled)
-                    Padding(
-                      padding: EdgeInsets.only(left: showOwnerBadge ? 8 : 0),
-                      child: Chip(label: Text(l10n.teamRecruitingOpen)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${team.city}, ${team.countryCode}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  if (actionMenu != null) ...[
-                    const SizedBox(width: 8),
-                    actionMenu,
+                    const SizedBox(height: 2),
+                    Text(
+                      team.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
-                ],
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                '${team.city}, ${team.countryCode}',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              Text(team.organizationType, style: theme.textTheme.labelLarge),
-              const SizedBox(height: 12),
-              Text(
-                team.description,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 16),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
           ),

@@ -631,4 +631,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityUpdated => 'Community updated';
+
+  @override
+  String get retryAction => 'Retry';
+
+  @override
+  String get teamTabInfo => 'Info';
+
+  @override
+  String get teamTabTraining => 'Training';
+
+  @override
+  String get teamTabMembers => 'Members';
+
+  @override
+  String get teamTabMessages => 'Messages';
+
+  @override
+  String get teamInfoTitle => 'Team information';
+
+  @override
+  String get teamTrainingTitle => 'Training times';
+
+  @override
+  String get teamTrainingAddTitle => 'Add training time';
+
+  @override
+  String get teamTrainingEditTitle => 'Edit training time';
+
+  @override
+  String get teamTrainingAddAction => 'Add training';
+
+  @override
+  String get teamTrainingEmptyState => 'No training times yet.';
+
+  @override
+  String get teamTrainingDayLabel => 'Day';
+
+  @override
+  String get teamTrainingToLabel => 'to';
+
+  @override
+  String get teamTrainingLocationLabel => 'Location';
+
+  @override
+  String get teamTrainingNotesLabel => 'Notes';
+
+  @override
+  String get teamTrainingDeleteTitle => 'Delete training?';
+
+  @override
+  String get teamTrainingDeleteContent =>
+      'This will permanently delete this training time.';
+
+  @override
+  String get teamMembersTitle => 'Team members';
+
+  @override
+  String get teamMemberAddTitle => 'Add member';
+
+  @override
+  String get teamMemberAddAction => 'Add member';
+
+  @override
+  String get teamMemberEmailLabel => 'Email';
+
+  @override
+  String get teamMemberRoleLabel => 'Role';
+
+  @override
+  String get teamMembersEmptyState => 'No members yet.';
+
+  @override
+  String get teamMemberRemoveTitle => 'Remove member?';
+
+  @override
+  String get teamMemberRemoveContent =>
+      'Are you sure you want to remove this member?';
+
+  @override
+  String get teamMemberRemoveAction => 'Remove';
+
+  @override
+  String get teamMessagePlaceholder => 'Write a message...';
+
+  @override
+  String get teamMessageEditTitle => 'Edit message';
+
+  @override
+  String get teamMessageEditLabel => 'Message';
+
+  @override
+  String get teamMessageDeleteTitle => 'Delete message?';
+
+  @override
+  String get teamMessageDeleteContent =>
+      'This will permanently delete this message.';
+
+  @override
+  String get teamMessageEditedLabel => 'edited';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get saveAction => 'Save';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get inviteAction => 'Invite';
+
+  @override
+  String get removeAction => 'Remove';
 }

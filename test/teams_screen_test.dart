@@ -34,7 +34,7 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: TeamCard(team: activeTeam, isSelected: false, onTap: () {}),
+        home: TeamCard(team: activeTeam, onTap: () {}),
       ),
     );
 

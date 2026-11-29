@@ -53,6 +53,34 @@ service cloud.firestore {
           && resource.data.status == 'active';
       }
 
+      function isTeamOwner() {
+        return isSignedIn() && resource.data.createdBy == request.auth.uid;
+      }
+
+      function isTeamMember() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid));
+      }
+
+      function isTeamAdminOrCoach() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid))
+          && get(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid)).data.role in ['admin', 'coach'];
+      }
+
+      function isQueryForOwnTeams() {
+        return request.query.limit <= 50
+          && request.query.filters.hasOnly([['createdBy', '==', request.auth.uid]]);
+      }
+
+      function isQueryForPublicActiveTeams() {
+        return request.query.limit <= 50
+          && request.query.filters.hasOnly([
+            ['visibility', '==', 'public'],
+            ['status', '==', 'active']
+          ]);
+      }
+
       function isValidTeamPayload(teamData) {
         return teamData.keys().hasOnly([
           'name',
@@ -85,14 +113,14 @@ service cloud.firestore {
           && teamData.updatedAt is timestamp;
       }
 
-      allow read: if (resource.data.visibility == 'public'
-          && resource.data.status == 'active')
-        || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+      allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+
+      allow list: if isQueryForOwnTeams() || isQueryForPublicActiveTeams();
 
       allow create: if isSignedIn() && isValidTeamPayload(request.resource.data);
 
       allow update: if isSignedIn()
-        && resource.data.createdBy == request.auth.uid
+        && isTeamOwner()
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.keys().hasOnly([
@@ -123,7 +151,146 @@ service cloud.firestore {
         && request.resource.data.recruitingEnabled is bool
         && request.resource.data.updatedAt is timestamp;
 
-      allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+      allow delete: if isSignedIn() && isTeamOwner();
+
+      // Training Times subcollection
+      match /trainingTimes/{trainingTimeId} {
+        function isValidTrainingTimePayload(data) {
+          return data.keys().hasOnly([
+            'teamId',
+            'dayOfWeek',
+            'startTime',
+            'endTime',
+            'location',
+            'notes',
+            'createdAt',
+            'updatedAt'
+          ])
+            && data.teamId == teamId
+            && data.dayOfWeek is int
+            && data.dayOfWeek >= 1
+            && data.dayOfWeek <= 7
+            && data.startTime is string
+            && data.endTime is string
+            && data.location is string
+            && data.location.trim().size() >= 2
+            && data.location.trim().size() <= 120
+            && data.notes is string
+            && data.createdAt is timestamp
+            && data.updatedAt is timestamp;
+        }
+
+allow read: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+      allow list: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+        allow list: if isPublicActiveTeam() || isTeamOwner() || isTeamMember();
+
+        allow create: if isSignedIn() && isTeamAdminOrCoach() && isValidTrainingTimePayload(request.resource.data);
+
+        allow update: if isSignedIn()
+          && isTeamAdminOrCoach()
+          && request.resource.data.teamId == teamId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && isValidTrainingTimePayload(request.resource.data);
+
+        allow delete: if isSignedIn() && isTeamAdminOrCoach();
+      }
+
+      // Members subcollection
+      match /members/{memberId} {
+        function isMemberOwner() {
+          return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)/members/$(memberId)).data.userId == request.auth.uid;
+        }
+
+        function isValidMemberPayload(data) {
+          return data.keys().hasOnly([
+            'teamId',
+            'userId',
+            'displayName',
+            'email',
+            'role',
+            'avatarPhotoUrl',
+            'joinedAt',
+            'updatedAt'
+          ])
+            && data.teamId == teamId
+            && data.userId == memberId
+            && data.displayName is string
+            && data.email is string
+            && data.role in ['admin', 'coach', 'player', 'pending']
+            && data.avatarPhotoUrl is string
+            && data.joinedAt is timestamp
+            && data.updatedAt is timestamp;
+        }
+
+        allow read: if isTeamOwner() || isTeamMember();
+        allow list: if isTeamOwner() || isTeamMember();
+
+        // Team owner can add themselves as admin; admins/coaches can add members
+        allow create: if isSignedIn()
+          && isValidMemberPayload(request.resource.data)
+          && (
+            // Team owner adding themselves as admin
+            (isTeamOwner() && memberId == request.auth.uid && request.resource.data.role == 'admin')
+            ||
+            // Admin/coach adding members
+            (isTeamAdminOrCoach())
+          );
+
+        // Members can update their own profile; admins/coaches can update any member
+        allow update: if isSignedIn()
+          && isValidMemberPayload(request.resource.data)
+          && (isTeamAdminOrCoach() || isMemberOwner());
+
+        // Members can leave; admins/coaches can remove members
+        allow delete: if isSignedIn()
+          && (isTeamAdminOrCoach() || isMemberOwner());
+      }
+
+      // Messages subcollection
+      match /messages/{messageId} {
+        function isMessageAuthor() {
+          return isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)/messages/$(messageId)).data.authorId == request.auth.uid;
+        }
+
+        function isValidMessagePayload(data) {
+          return data.keys().hasOnly([
+            'teamId',
+            'authorId',
+            'authorName',
+            'authorAvatarUrl',
+            'content',
+            'createdAt',
+            'updatedAt',
+            'isEdited'
+          ])
+            && data.teamId == teamId
+            && data.authorId == request.auth.uid
+            && data.authorName is string
+            && data.authorName.trim().size() >= 1
+            && data.authorAvatarUrl is string
+            && data.content is string
+            && data.content.trim().size() >= 1
+            && data.content.trim().size() <= 2000
+            && data.createdAt is timestamp
+            && data.updatedAt is timestamp
+            && data.isEdited is bool;
+        }
+
+        allow read: if isTeamOwner() || isTeamMember();
+        allow list: if isTeamOwner() || isTeamMember();
+
+        allow create: if isSignedIn() && (isTeamOwner() || isTeamMember()) && isValidMessagePayload(request.resource.data);
+
+        allow update: if isSignedIn()
+          && isMessageAuthor()
+          && request.resource.data.content is string
+          && request.resource.data.content.trim().size() >= 1
+          && request.resource.data.content.trim().size() <= 2000
+          && request.resource.data.isEdited == true
+          && request.resource.data.updatedAt is timestamp;
+
+        allow delete: if isSignedIn() && (isMessageAuthor() || isTeamAdminOrCoach());
+      }
     }
 
     match /activities/{activityId} {
