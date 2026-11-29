@@ -81,9 +81,8 @@ class _TeamInfoTabState extends ConsumerState<TeamInfoTab> {
     super.dispose();
   }
 
-  bool get _isDe => Localizations.localeOf(context).languageCode == 'de';
-
   Future<void> _pickLogo() async {
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _errorMessage = null);
     try {
       // maxWidth/maxHeight reduziert schon beim Einlesen den Speicherbedarf
@@ -107,19 +106,13 @@ class _TeamInfoTabState extends ConsumerState<TeamInfoTab> {
       if (!mounted) return;
       setState(() {
         _errorMessage = e.message == 'image-too-large'
-            ? (_isDe
-                  ? 'Das Bild konnte nicht auf 50 KB verkleinert werden.'
-                  : 'The image could not be reduced to 50 KB.')
-            : (_isDe
-                  ? 'Dieses Bildformat wird nicht unterstuetzt.'
-                  : 'This image format is not supported.');
+            ? l10n.teamLogoErrorTooLarge
+            : l10n.teamLogoErrorFormat;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = _isDe
-            ? 'Das Bild konnte nicht geladen werden.'
-            : 'The image could not be loaded.';
+        _errorMessage = l10n.teamLogoErrorLoad;
       });
     } finally {
       if (mounted) setState(() => _isProcessingLogo = false);
@@ -133,7 +126,7 @@ class _TeamInfoTabState extends ConsumerState<TeamInfoTab> {
     });
   }
 
-  Widget _buildLogoSection(ThemeData theme) {
+  Widget _buildLogoSection(ThemeData theme, AppLocalizations l10n) {
     final hasLogo = _newLogo != null || (_logoUrl.isNotEmpty && !_removeLogo);
 
     Widget preview;
@@ -181,26 +174,14 @@ class _TeamInfoTabState extends ConsumerState<TeamInfoTab> {
                         ? null
                         : _pickLogo,
                     icon: const Icon(Icons.image_outlined),
-                    label: Text(_isDe ? 'Logo waehlen' : 'Choose logo'),
+                    label: Text(l10n.teamLogoChooseAction),
                   ),
                   if (hasLogo)
                     TextButton(
                       onPressed: _isSubmitting ? null : _clearLogo,
-                      child: Text(_isDe ? 'Entfernen' : 'Remove'),
+                      child: Text(l10n.teamLogoRemoveAction),
                     ),
                 ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _newLogo != null
-                    ? '${_newLogo!.width}\u00d7${_newLogo!.height} px, '
-                          '${(_newLogo!.bytes.length / 1024).toStringAsFixed(1)} KB'
-                    : (_isDe
-                          ? 'Wird automatisch auf max. 200 px und 50 KB verkleinert.'
-                          : 'Automatically resized to max. 200 px and 50 KB.'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
               ),
             ],
           ),
@@ -348,7 +329,7 @@ class _TeamInfoTabState extends ConsumerState<TeamInfoTab> {
                 children: [
                   Text(l10n.teamInfoTitle, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 20),
-                  _buildLogoSection(theme),
+                  _buildLogoSection(theme, l10n),
                   const SizedBox(height: 20),
                   TextFormField(
                     key: const ValueKey('team_name_field'),

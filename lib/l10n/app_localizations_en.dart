@@ -185,6 +185,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamOrganizationTypeLabel => 'Organization type';
 
   @override
+  String get teamLogoChooseAction => 'Choose logo';
+
+  @override
+  String get teamLogoRemoveAction => 'Remove';
+
+  @override
+  String get teamLogoErrorTooLarge =>
+      'The image could not be reduced to 50 KB.';
+
+  @override
+  String get teamLogoErrorFormat => 'This image format is not supported.';
+
+  @override
+  String get teamLogoErrorLoad => 'The image could not be loaded.';
+
+  @override
   String get teamVisibilityLabel => 'Visibility';
 
   @override
@@ -742,6 +758,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamTypeClub => 'Club';
+
+  @override
+  String teamCountryLoadError(Object error) {
+    return 'Error loading countries: $error';
+  }
+
+  @override
+  String get teamNoCountriesFound => 'No countries found';
 
   @override
   String get teamMessageSendAction => 'Send';

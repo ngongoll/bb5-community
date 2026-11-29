@@ -315,10 +315,10 @@ class _CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                           );
                         }
                         if (snapshot.hasError) {
-                          return Text('Error loading countries: ${snapshot.error}');
+                          return Text('${l10n.teamCountryLoadError} ${snapshot.error}');
                         }
                         if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                          return const Text('No countries found');
+                          return Text(l10n.teamNoCountriesFound);
                         }
                         final locale = Localizations.localeOf(context).languageCode;
                         final countries = [...snapshot.data!];

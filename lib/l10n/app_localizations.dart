@@ -416,6 +416,36 @@ abstract class AppLocalizations {
   /// **'Organization type'**
   String get teamOrganizationTypeLabel;
 
+  /// No description provided for @teamLogoChooseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose logo'**
+  String get teamLogoChooseAction;
+
+  /// No description provided for @teamLogoRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get teamLogoRemoveAction;
+
+  /// No description provided for @teamLogoErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be reduced to 50 KB.'**
+  String get teamLogoErrorTooLarge;
+
+  /// No description provided for @teamLogoErrorFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This image format is not supported.'**
+  String get teamLogoErrorFormat;
+
+  /// No description provided for @teamLogoErrorLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be loaded.'**
+  String get teamLogoErrorLoad;
+
   /// No description provided for @teamVisibilityLabel.
   ///
   /// In en, this message translates to:
@@ -1489,6 +1519,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Club'**
   String get teamTypeClub;
+
+  /// No description provided for @teamCountryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading countries: {error}'**
+  String teamCountryLoadError(Object error);
+
+  /// No description provided for @teamNoCountriesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No countries found'**
+  String get teamNoCountriesFound;
 
   /// No description provided for @teamMessageSendAction.
   ///
