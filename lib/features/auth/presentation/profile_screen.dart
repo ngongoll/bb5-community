@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../app/app_locale_provider.dart';
 import '../data/auth_providers.dart';
 import '../domain/user_profile.dart';
+import 'profile_interests_card.dart';
 
 extension UserRoleLocalization on UserRole {
   String localizedName(AppLocalizations l10n) {
@@ -193,6 +194,10 @@ _InfoRow(
                           ),
                         ),
                       ),
+                    const SizedBox(height: 16),
+                    ProfileInterestsCard(
+                      selectedIds: profile.interestCategoryIds,
+                    ),
                     const SizedBox(height: 16),
                     Card(
                       child: Padding(

@@ -244,5 +244,11 @@
   "saveAction": "Speichern",
   "deleteAction": "Löschen",
   "inviteAction": "Einladen",
-  "removeAction": "Entfernen"
+  "removeAction": "Entfernen",
+  "profileInterestsLabel": "Interessen",
+  "profileInterestsHint": "Wähle deine Interessen aus",
+  "profileInterestsSave": "Interessen speichern",
+  "profileInterestsSaving": "Wird gespeichert…",
+  "profileInterestsError": "Interessen konnten nicht gespeichert werden. Bitte versuche es erneut.",
+  "profileInterestsSuccess": "Interessen gespeichert."
 }

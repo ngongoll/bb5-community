@@ -1,0 +1,44 @@
+[
+  {
+    "id": "baseball",
+    "labelEn": "Baseball",
+    "labelDe": "Baseball",
+    "subcategories": [
+      {"id": "baseball-pitching", "labelEn": "Pitching", "labelDe": "Pitching"},
+      {"id": "baseball-batting", "labelEn": "Batting", "labelDe": "Schlagen"},
+      {"id": "baseball-fielding", "labelEn": "Fielding", "labelDe": "Feldspiel"}
+    ]
+  },
+  {
+    "id": "softball",
+    "labelEn": "Softball",
+    "labelDe": "Softball",
+    "subcategories": [
+      {"id": "softball-pitching", "labelEn": "Pitching", "labelDe": "Pitching"}
+    ]
+  },
+  {
+    "id": "baseball5",
+    "labelEn": "Baseball5",
+    "labelDe": "Baseball5",
+    "subcategories": []
+  },
+  {
+    "id": "coaching",
+    "labelEn": "Coaching / Training",
+    "labelDe": "Coaching / Training",
+    "subcategories": [
+      {"id": "coaching-youth", "labelEn": "Youth coaching", "labelDe": "Jugendtraining"},
+      {"id": "coaching-adults", "labelEn": "Adult coaching", "labelDe": "Erwachsenentraining"}
+    ]
+  },
+  {
+    "id": "volunteering",
+    "labelEn": "Volunteering",
+    "labelDe": "Ehrenamt",
+    "subcategories": [
+      {"id": "volunteering-umpire", "labelEn": "Umpire", "labelDe": "Schiedsrichter"},
+      {"id": "volunteering-board", "labelEn": "Board member", "labelDe": "Vorstand"}
+    ]
+  }
+]

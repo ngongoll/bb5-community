@@ -244,5 +244,11 @@
   "saveAction": "Save",
   "deleteAction": "Delete",
   "inviteAction": "Invite",
-  "removeAction": "Remove"
+  "removeAction": "Remove",
+  "profileInterestsLabel": "Interests",
+  "profileInterestsHint": "Select your interests",
+  "profileInterestsSave": "Save interests",
+  "profileInterestsSaving": "Saving…",
+  "profileInterestsError": "Failed to save interests. Please try again.",
+  "profileInterestsSuccess": "Interests saved."
 }

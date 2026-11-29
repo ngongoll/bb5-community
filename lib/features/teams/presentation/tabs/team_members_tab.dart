@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../core/user_display.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../data/team_repository.dart';
 import '../../domain/team_member.dart';
@@ -173,20 +174,18 @@ class _MemberCard extends StatelessWidget {
 
     return Card(
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundImage: member.avatarPhotoUrl.isNotEmpty
-              ? NetworkImage(member.avatarPhotoUrl)
-              : null,
-          child: member.avatarPhotoUrl.isEmpty
-              ? Text(
-                  member.displayName.isNotEmpty
-                      ? member.displayName[0].toUpperCase()
-                      : '?',
-                )
-              : null,
+        leading: UserAvatar(
+          uid: member.userId,
+          fallbackName: member.displayName.isNotEmpty
+              ? member.displayName
+              : member.email,
+          fallbackAvatarUrl: member.avatarPhotoUrl,
         ),
-        title: Text(
-          member.displayName.isNotEmpty ? member.displayName : member.email,
+        title: UserNameText(
+          uid: member.userId,
+          fallbackName: member.displayName.isNotEmpty
+              ? member.displayName
+              : member.email,
         ),
         subtitle: Text(member.email),
         trailing: Row(

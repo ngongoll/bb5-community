@@ -784,4 +784,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeAction => 'Remove';
+
+  @override
+  String get profileInterestsLabel => 'Interests';
+
+  @override
+  String get profileInterestsHint => 'Select your interests';
+
+  @override
+  String get profileInterestsSave => 'Save interests';
+
+  @override
+  String get profileInterestsSaving => 'Saving…';
+
+  @override
+  String get profileInterestsError =>
+      'Failed to save interests. Please try again.';
+
+  @override
+  String get profileInterestsSuccess => 'Interests saved.';
 }

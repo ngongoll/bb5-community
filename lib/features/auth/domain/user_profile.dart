@@ -19,6 +19,7 @@ class UserProfile {
     this.bio,
     this.avatarPhotoUrl,
     this.role = UserRole.user,
+    this.interestCategoryIds = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -33,9 +34,11 @@ class UserProfile {
   final String? bio;
   final String? avatarPhotoUrl;
   final UserRole role;
+  final List<String> interestCategoryIds;
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  static const maxInterests = 10;
   static const supportedLanguages = <String>['en', 'de'];
   static const supportedExperienceLevels = <String>[
     'beginner',
@@ -82,6 +85,9 @@ class UserProfile {
       bio: json['bio'] as String?,
       avatarPhotoUrl: json['avatarPhotoUrl'] as String?,
       role: UserRole.values.byName(json['role'] as String? ?? 'user'),
+      interestCategoryIds: (json['interestCategoryIds'] as List<dynamic>?)
+          ?.whereType<String>()
+          .toList() ?? const [],
       createdAt: createdAtValue is DateTime
           ? createdAtValue
           : (createdAtValue is Timestamp
@@ -107,6 +113,7 @@ class UserProfile {
       'bio': bio,
       'avatarPhotoUrl': avatarPhotoUrl,
       'role': role.name,
+      'interestCategoryIds': interestCategoryIds,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -123,6 +130,7 @@ class UserProfile {
     String? bio,
     String? avatarPhotoUrl,
     UserRole? role,
+    List<String>? interestCategoryIds,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -137,6 +145,7 @@ class UserProfile {
       bio: bio ?? this.bio,
       avatarPhotoUrl: avatarPhotoUrl ?? this.avatarPhotoUrl,
       role: role ?? this.role,
+      interestCategoryIds: interestCategoryIds ?? this.interestCategoryIds,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -179,6 +188,14 @@ class UserProfile {
     }
     if (bio != null && bio!.trim().length > 300) {
       throw ArgumentError('Bio must not exceed 300 characters.');
+    }
+    if (interestCategoryIds.length > maxInterests) {
+      throw ArgumentError('Maximal $maxInterests Interessen können ausgewählt werden.');
+    }
+    for (final id in interestCategoryIds) {
+      if (id.trim().isEmpty) {
+        throw ArgumentError('Interessen-ID darf nicht leer sein.');
+      }
     }
   }
 

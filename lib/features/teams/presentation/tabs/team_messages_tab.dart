@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../core/user_display.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../data/team_repository.dart';
 import '../../domain/team_message.dart';
@@ -168,25 +169,22 @@ class _MessageCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(
+                UserAvatar(
+                  uid: message.authorId,
                   radius: 16,
-                  backgroundImage: message.authorAvatarUrl.isNotEmpty
-                      ? NetworkImage(message.authorAvatarUrl)
-                      : null,
-                  child: message.authorAvatarUrl.isEmpty
-                      ? Text(
-                          message.authorName.isNotEmpty
-                              ? message.authorName[0].toUpperCase()
-                              : '?',
-                        )
-                      : null,
+                  fallbackName: message.authorName,
+                  fallbackAvatarUrl: message.authorAvatarUrl,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(message.authorName, style: theme.textTheme.titleSmall),
+                      UserNameText(
+                        uid: message.authorId,
+                        fallbackName: message.authorName,
+                        style: theme.textTheme.titleSmall,
+                      ),
                       Text(
                         '${message.createdAt.toLocal().toString().substring(0, 16)}'
                         '${message.isEdited ? ' \u2022 ${l10n.teamMessageEditedLabel}' : ''}',

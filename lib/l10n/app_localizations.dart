@@ -1567,6 +1567,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get removeAction;
+
+  /// No description provided for @profileInterestsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Interests'**
+  String get profileInterestsLabel;
+
+  /// No description provided for @profileInterestsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your interests'**
+  String get profileInterestsHint;
+
+  /// No description provided for @profileInterestsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save interests'**
+  String get profileInterestsSave;
+
+  /// No description provided for @profileInterestsSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get profileInterestsSaving;
+
+  /// No description provided for @profileInterestsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save interests. Please try again.'**
+  String get profileInterestsError;
+
+  /// No description provided for @profileInterestsSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Interests saved.'**
+  String get profileInterestsSuccess;
 }
 
 class _AppLocalizationsDelegate

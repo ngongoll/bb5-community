@@ -115,10 +115,14 @@ class UserProfileRepository {
     // ignore: avoid_print
     print('Profile data: ${nextProfile.toJson()}');
 
+    // Interessen werden getrennt ueber updateInterests() gespeichert und hier
+    // bewusst nicht mitgeschrieben (kein Ueberschreiben durch das Formular).
+    final data = nextProfile.toJson()..remove('interestCategoryIds');
+
     try {
       await _usersRef
           .doc(nextProfile.uid)
-          .set(nextProfile.toJson(), SetOptions(merge: true));
+          .set(data, SetOptions(merge: true));
       // ignore: avoid_print
       print('Profile updated successfully');
     } catch (error, stackTrace) {
@@ -138,6 +142,28 @@ class UserProfileRepository {
 
     await _usersRef.doc(targetUid).update({
       'role': role.name,
+      'updatedAt': DateTime.now().toUtc(),
+    });
+  }
+
+  /// Updates only the user's interest categories (isolated from other profile fields).
+  Future<void> updateInterests(String uid, List<String> interestCategoryIds) async {
+    if (Firebase.apps.isEmpty) {
+      throw StateError('Firebase is not initialized for this platform.');
+    }
+
+    final ids = interestCategoryIds.map((id) => id.trim()).toSet().toList();
+    if (ids.length > UserProfile.maxInterests) {
+      throw ArgumentError(
+        'At most ${UserProfile.maxInterests} interests are allowed.',
+      );
+    }
+    if (ids.any((id) => id.isEmpty)) {
+      throw ArgumentError('Interest ids must not be empty.');
+    }
+
+    await _usersRef.doc(uid).update({
+      'interestCategoryIds': ids,
       'updatedAt': DateTime.now().toUtc(),
     });
   }

@@ -19,7 +19,7 @@ service cloud.firestore {
       return [
         'uid', 'displayName', 'email', 'countryCode', 'city',
         'preferredLanguage', 'experienceLevel', 'bio', 'avatarPhotoUrl',
-        'role', 'createdAt', 'updatedAt'
+        'role', 'interestCategoryIds', 'createdAt', 'updatedAt'
       ];
     }
 
@@ -83,7 +83,11 @@ service cloud.firestore {
       allow update: if isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['displayName', 'countryCode', 'city', 'preferredLanguage', 
-                    'experienceLevel', 'bio', 'avatarPhotoUrl', 'updatedAt']);
+                    'experienceLevel', 'bio', 'avatarPhotoUrl',
+                    'interestCategoryIds', 'updatedAt'])
+        && (!('interestCategoryIds' in request.resource.data)
+            || (request.resource.data.interestCategoryIds is list
+                && request.resource.data.interestCategoryIds.size() <= 10));
       
       // Admins can update any user's role
       allow update: if isAdmin()
